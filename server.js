@@ -24,15 +24,16 @@ if (!BOT_TOKEN || !MONGO_URI || !ADMIN_USERNAME || !ADMIN_PASSWORD || !ADMIN_ID)
 const WEBHOOK_SECRET = crypto.createHash('sha256').update('wh' + BOT_TOKEN).digest('hex').slice(0, 32);
 
 // =====================================================
-// $ZEX COIN - PRICING MODEL
-//  - 1 $ZEX = 1 BabyDoge ki live USD price (screen par price show nahi hoti).
-//  - Sab rewards (tap, task, ad, referral, join, check-in) BabyDoge amounts hain => $ZEX me 1:1 credit (price ki zaroorat nahi).
-//  - Convert: coinAmount = ZEX x BabyDogeUSD / coinUSD  (USDT / SHIB / BABYDOGE)  -> server apni live price se.
+// $CAT COIN - PRICING MODEL
+//  - 1 $CAT = 1 BabyDoge ki live USD price (screen par price show nahi hoti).
+//  - Sab rewards (tap, task, ad, referral, join, check-in) BabyDoge amounts hain => $CAT me 1:1 credit (price ki zaroorat nahi).
+//  - Convert: coinAmount = CAT x BabyDogeUSD / coinUSD  (USDT / SHIB / BABYDOGE)  -> server apni live price se.
 //  - Minimum withdraw: 60,000,000 BabyDoge ki USD value, har coin me BabyDoge live price se.
-//  - Har coin ka balance alag hai (zex, usdt, shib, babydoge). Withdraw usi coin ke balance se hota hai.
+//  - Har coin ka balance alag hai (zex(=CAT), usdt, shib, babydoge). Withdraw usi coin ke balance se hota hai.
+//  - NOTE: internal key 'zex' ka matlab ab $CAT hai (database/API compatibility ke liye naam same rakha).
 // =====================================================
-const BOT_USERNAME = 'ZEX_AIRDROP_Tg_Bot';
-const COIN = '$ZEX';
+const BOT_USERNAME = 'CatCoinAirdropTG_Bot';
+const COIN = '$CAT';
 
 // Balance database me INTEGER micro-units me (1 coin = 1,000,000) taake float ki galti na ho.
 const U = 1e6;
@@ -40,7 +41,7 @@ const toMicro = x => Math.round(Number(x) * U);
 const fromMicro = m => Math.round(Number(m) || 0) / U;
 
 const COINS = {
-    zex: { sym: '$ZEX', dp: 2 },
+    zex: { sym: '$CAT', dp: 2 },
     usdt: { sym: 'USDT', dp: 6, net: 'BEP-20 (BSC)' },
     shib: { sym: 'SHIB', dp: 2, net: 'BEP-20 (BSC)' },
     babydoge: { sym: 'BabyDoge', dp: 0, net: 'BEP-20 (BSC)' }
@@ -53,7 +54,7 @@ const fmtD = m => fmtC(m, 'zex');
 const floorDp = (n, d) => { const f = Math.pow(10, d); return Math.floor((Number(n) || 0) * f + 1e-9) / f; };
 const ceilDp = (n, d) => { const f = Math.pow(10, d); return Math.ceil((Number(n) || 0) * f - 1e-9) / f; };
 
-// Rewards (BabyDoge amount = $ZEX amount, 1:1)
+// Rewards (BabyDoge amount = $CAT amount, 1:1)
 const TASK_REWARD = 5e6 * U;         // 5M per task
 const REF_BONUS = 7e6 * U;           // 7M per verified referral
 const JOIN_BONUS = 0.5e6 * U;        // 500K joining bonus (pehli baar verify par)
@@ -61,7 +62,7 @@ const MIN_WITHDRAW_BD = 60e6;        // 60M BabyDoge (USD value har coin me conv
 const CHECKIN_ZEX = [50000, 75000, 100000, 125000, 150000, 200000, 300000].map(x => x * U);   // 7 din = 1,000,000
 
 // ---------- WATCH ADS (Monetag baad me lagega; flow server par ready hai) ----------
-const AD_REWARD = 100000 * U;          // 100,000 $ZEX per ad
+const AD_REWARD = 100000 * U;          // 100,000 $CAT per ad
 const AD_MIN_WATCH_MS = 15 * 1000;     // Open ke baad itna time guzarna lazmi
 const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
 const MIN_REFS = 4;                    // withdraw ke liye kam az kam itne VERIFIED referrals
@@ -82,7 +83,7 @@ const CHANNEL_UPDATES = { id: '@updatechanneluta', name: 'Official Updates Chann
 const CHANNEL_PAYMENTS = { id: '@freeappsairdrops', name: 'Payments Channel', url: 'https://t.me/freeappsairdrops' };
 const VERIFY_CHANNELS = [CHANNEL_UPDATES, CHANNEL_PAYMENTS];
 
-// NEW: Withdraw posts is group me jayengi. Bot ko is group/channel me ADMIN banana zaroori hai.
+// Withdraw posts is group me jayengi. Bot ko is group/channel me ADMIN banana zaroori hai.
 const PAYMENT_GROUP = { id: '@freeappsairdrops', url: 'https://t.me/freeappsairdrops' };
 const POST_ON_REQUEST = true;    // true = withdraw request karte hi group me post | false = sirf paid hone par
 
@@ -94,15 +95,15 @@ const YT_TASKS = ['yt1', 'yt2'];
 // Welcome image (DIRECT link). Env WELCOME_IMG se badal sakte ho. '' = sirf text.
 const WELCOME_IMG = process.env.WELCOME_IMG !== undefined
     ? process.env.WELCOME_IMG
-    : 'https://i.ibb.co/whjQ0gJD/fac6bac3b62dc35e34d472d19e09f642.jpg';
+    : 'https://i.ibb.co/MxgRYNdb/file-000000005638820b9fa51ec564b6d610.png';
 
-const WELCOME_TEXT = 'Hello, welcome to <b>$ZEX COIN</b>! 🚀 Get ready for an exciting earning experience!\n\n' +
-    'Join us, tap the coin, complete daily challenges, watch ads and invite your friends to earn $ZEX! ' +
-    'Convert your $ZEX to USDT, SHIB or BabyDoge and withdraw.\n\n' +
-    '🔥 <b>Let\'s earn with $ZEX COIN!</b>';
+const WELCOME_TEXT = 'Hello, welcome to <b>$CAT COIN</b>! 🚀 Get ready for an exciting earning experience!\n\n' +
+    'Join us, tap the coin, complete daily challenges, watch ads and invite your friends to earn $CAT! ' +
+    'Convert your $CAT to USDT, SHIB or BabyDoge and withdraw.\n\n' +
+    '🔥 <b>Let\'s earn with $CAT COIN!</b>';
 
 // ---------- DATABASE ----------
-// FRESH START: MONGO_URI me NAYA database name do (e.g. .../zexcoin) to sab data 0 se start hoga.
+// FRESH START: MONGO_URI me NAYA database name do (e.g. .../catcoin) to sab data 0 se start hoga.
 async function connectDB() {
     try {
         await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 15000 });
@@ -118,7 +119,7 @@ const dbReady = () => mongoose.connection.readyState === 1;
 const UserSchema = new mongoose.Schema({
     id: { type: String, required: true, unique: true },
     username: { type: String, default: 'User' },
-    balance: { type: Number, default: 0 },                // $ZEX (micro-units)
+    balance: { type: Number, default: 0 },                // $CAT (micro-units)
     bal: {                                                // baaki coins (micro-units)
         usdt: { type: Number, default: 0 },
         shib: { type: Number, default: 0 },
@@ -570,7 +571,7 @@ function publicUser(u, pending) {
             babydoge: fromMicro(u.bal && u.bal.babydoge)
         },
         rules: { minRefs: MIN_REFS, minAds: MIN_ADS, minWithdraw: minWd, checkin: CHECKIN_ZEX.map(x => x / U) },
-        // Reward amounts BabyDoge units me (= $ZEX 1:1). App yahi dikhata hai.
+        // Reward amounts BabyDoge units me (= $CAT 1:1). App yahi dikhata hai.
         rewardsBD: {
             task: TASK_REWARD / U,
             ref: REF_BONUS / U,
@@ -716,7 +717,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
     }
 }));
 app.get('/health', (req, res) => res.send(dbReady() ? 'OK' : 'OK (database connecting)'));
-app.get('/api/ping', (req, res) => res.json({ ok: true, db: dbReady(), priceOk: pxFresh(), version: 'zex-coin-v1' }));
+app.get('/api/ping', (req, res) => res.json({ ok: true, db: dbReady(), priceOk: pxFresh(), version: 'cat-coin-v1' }));
 
 // ---------- USER API ----------
 async function backgroundVerifyCheck(userId, hasReferrer) {
@@ -820,7 +821,7 @@ app.post('/api/tap', auth, wrap(async (req, res) => {
     res.json({ ok: true, data: await userView(r.u) });
 }));
 
-// ---------- DAILY CHECK-IN (7 din streak = 1,000,000 $ZEX) ----------
+// ---------- DAILY CHECK-IN (7 din streak = 1,000,000 $CAT) ----------
 app.post('/api/checkin', auth, wrap(async (req, res) => {
     const u0 = req.user;
     if (!u0.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
@@ -958,8 +959,8 @@ async function ytClaim(req, res) {
 app.post('/api/yt/submit', auth, wrap(ytSubmit));
 app.post('/api/yt/claim', auth, wrap(ytClaim));
 
-// ---------- CONVERT ($ZEX -> USDT / SHIB / BabyDoge) ----------
-// Server apni live price snapshot se calculate karta hai. Atomic: -ZEX, +coin.
+// ---------- CONVERT ($CAT -> USDT / SHIB / BabyDoge) ----------
+// Server apni live price snapshot se calculate karta hai. Atomic: -CAT, +coin.
 app.post('/api/convert', auth, wrap(async (req, res) => {
     const u = req.user;
     if (!rl('cv:' + u.id, 20, 60000)) return res.json({ ok: false, error: 'Too many attempts. Please wait a minute.' });
@@ -970,7 +971,7 @@ app.post('/api/convert', auth, wrap(async (req, res) => {
     if (!pxFresh()) return res.json({ ok: false, error: 'Live price unavailable. Please try again.' });
 
     const zMicro = Math.floor(Number(req.body.zex) * 100 + 1e-9) * 10000;     // 2 decimal tak
-    if (!Number.isFinite(zMicro) || zMicro <= 0) return res.json({ ok: false, error: 'Enter a valid $ZEX amount' });
+    if (!Number.isFinite(zMicro) || zMicro <= 0) return res.json({ ok: false, error: 'Enter a valid $CAT amount' });
 
     const q = req.body.quote;
     if (q && Number(q.coin) > 0 && Math.abs(Number(q.coin) - PX[c]) / PX[c] > 0.02) {
@@ -985,7 +986,7 @@ app.post('/api/convert', auth, wrap(async (req, res) => {
         { $inc: { balance: -zMicro, ['bal.' + c]: amt } },
         { new: true }
     );
-    if (!done) return res.json({ ok: false, error: 'Insufficient $ZEX balance' });
+    if (!done) return res.json({ ok: false, error: 'Insufficient $CAT balance' });
 
     logTx(u.id, 'convert', 'zex', zMicro, { dir: 'out', from: { coin: 'zex', amount: zMicro }, to: { coin: c, amount: amt } });
     res.json({ ok: true, result: { zex: zMicro / U, coin: c, amount: amt / U }, data: await userView(done) });
@@ -1167,7 +1168,7 @@ app.post('/api/webhook', async (req, res) => {
                 ];
                 await sendWelcome(chatId, { inline_keyboard: kb });
             } else if (text === '/admin' && chatId === ADMIN_ID) {
-                await sendMsg(chatId, '👑 <b>$ZEX COIN Admin</b>',
+                await sendMsg(chatId, '👑 <b>$CAT COIN Admin</b>',
                     PUBLIC_URL ? { inline_keyboard: [[{ text: '🔐 Admin Login Panel', url: `${PUBLIC_URL}/admin/login` }]] } : undefined);
             }
         } else if (update.callback_query) {
@@ -1260,7 +1261,7 @@ function checkAdmin(req, res, next) {
 app.get('/admin/login', (req, res) => {
     res.send(`<!DOCTYPE html><html><head><title>Admin Login</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}body{background:#05080f;color:#fff;display:flex;justify-content:center;align-items:center;height:100vh;margin:0}.c{background:#0c121d;border:1px solid #1d2a40;padding:30px;border-radius:16px;width:90%;max-width:360px;text-align:center}h2{color:#f7b928}input{width:100%;padding:12px;margin-bottom:12px;background:#05080f;border:1px solid #2a3a55;color:#fff;border-radius:8px}button{width:100%;padding:12px;background:#f7b928;color:#241700;font-weight:bold;border:none;border-radius:8px;cursor:pointer}</style></head>
-<body><div class="c"><h2>🔐 $ZEX COIN Admin</h2><form action="/admin/login" method="POST"><input name="username" placeholder="Username" required><input type="password" name="password" placeholder="Password" required>${TOTP_ON ? '<input name="code" placeholder="2FA Code (6 digits)" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>' : ''}<button>Login</button></form></div></body></html>`);
+<body><div class="c"><h2>🔐 $CAT COIN Admin</h2><form action="/admin/login" method="POST"><input name="username" placeholder="Username" required><input type="password" name="password" placeholder="Password" required>${TOTP_ON ? '<input name="code" placeholder="2FA Code (6 digits)" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>' : ''}<button>Login</button></form></div></body></html>`);
 });
 
 app.post('/admin/login', (req, res) => {
@@ -1286,7 +1287,7 @@ app.post('/admin/login', (req, res) => {
 });
 
 app.get('/admin/2fa-setup', checkAdmin, (req, res) => {
-    const label = encodeURIComponent('ZEX COIN Admin');
+    const label = encodeURIComponent('CAT COIN Admin');
     const uri = `otpauth://totp/${label}?secret=${setupSecret}&issuer=${label}&digits=6&period=30`;
     const body = TOTP_ON
         ? `<h2>✅ 2FA is ON</h2><p>Login par ab password ke saath authenticator ka 6-digit code lagta hai.</p>`
@@ -1352,11 +1353,11 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
         const fs = await userStats(found.id).catch(() => ({ refs: 0, by: {} }));
         userBox = `<div class="box">
 <p>👤 <b>${esc(found.username)}</b> | ID: <code>${esc(found.id)}</code></p>
-<p>💰 $ZEX: <b>${fmtC(found.balance, 'zex')}</b> | USDT: <b>${fmtC(found.bal && found.bal.usdt, 'usdt')}</b> | SHIB: <b>${fmtC(found.bal && found.bal.shib, 'shib')}</b> | BabyDoge: <b>${fmtC(found.bal && found.bal.babydoge, 'babydoge')}</b></p>
+<p>💰 $CAT: <b>${fmtC(found.balance, 'zex')}</b> | USDT: <b>${fmtC(found.bal && found.bal.usdt, 'usdt')}</b> | SHIB: <b>${fmtC(found.bal && found.bal.shib, 'shib')}</b> | BabyDoge: <b>${fmtC(found.bal && found.bal.babydoge, 'babydoge')}</b></p>
 <p>📤 Total Withdrawn: <b>${esc(paidText(fs.by))}</b></p>
 <p>✅ Verified: ${found.isVerified ? 'Yes' : 'No'} | 🚫 Banned: ${found.isBanned ? 'Yes' : 'No'} | 👥 Referrals (verified): ${fs.refs} | Referred by: ${esc(found.referredBy || 'Direct')} | Ref credited: ${found.refCredited ? 'Yes' : 'No'} | Device allowed: ${found.deviceOk ? 'Yes' : 'No'}</p>
 <p>👆 Today's lines: ${ts.done} / ${ROUNDS_PER_DAY} | 🎬 Ads watched: ${Number(found.adsWatched) || 0} | 📅 Check-in day: ${Number(found.ckDay) || 0}/7 | 🏦 Last wallet: <code>${esc(found.wallet || 'not linked')}</code></p>
-<div class="row"><select id="coin"><option value="zex">$ZEX</option><option value="usdt">USDT</option><option value="shib">SHIB</option><option value="babydoge">BabyDoge</option></select><input type="number" step="any" id="amt" placeholder="Amount">
+<div class="row"><select id="coin"><option value="zex">$CAT</option><option value="usdt">USDT</option><option value="shib">SHIB</option><option value="babydoge">BabyDoge</option></select><input type="number" step="any" id="amt" placeholder="Amount">
 <button class="b g" data-act="bal" data-do="add" data-uid="${esc(found.id)}">+ Add</button>
 <button class="b r" data-act="bal" data-do="cut" data-uid="${esc(found.id)}">- Cut</button>
 <button class="b r" data-act="ban" data-do="ban" data-uid="${esc(found.id)}">Ban</button>
@@ -1374,7 +1375,7 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
         ? `Live price (${esc(PX.src)}): BabyDoge $${PX.babydoge} | SHIB $${PX.shib} | USDT $${PX.usdt} | ${Math.round((Date.now() - PX.at) / 1000)}s ago`
         : '<span style="color:#ef4444">Live price NOT available (convert / withdraw band)</span>';
 
-    res.send(`<!DOCTYPE html><html><head><title>$ZEX COIN Admin</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    res.send(`<!DOCTYPE html><html><head><title>$CAT COIN Admin</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}body{background:#05080f;color:#f3f4f6;margin:0;padding:16px}h1{color:#f7b928;font-size:22px;margin:0}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
 .lo{background:#ef4444;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:bold}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
 .st{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:14px}.st small{color:#7e8ba3;font-size:11px;text-transform:uppercase}.st div{font-size:18px;font-weight:bold;color:#f7b928;margin-top:6px;word-break:break-all}
@@ -1382,7 +1383,7 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
 input,textarea,select{background:#05080f;border:1px solid #2a3a55;color:#fff;padding:10px;border-radius:8px;width:100%;font-size:14px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.row input,.row select{flex:1;min-width:110px}
 .b{background:#f7b928;color:#241700;border:none;font-weight:bold;padding:9px 14px;border-radius:8px;cursor:pointer}.b.g{background:#22c55e;color:#fff}.b.r{background:#ef4444;color:#fff}
 table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;border-bottom:1px solid #1d2a40;font-size:12px;word-break:break-all}th{color:#7e8ba3}.box{background:#05080f;padding:12px;border-radius:8px;border:1px solid #1d2a40;margin-top:10px;font-size:13px;line-height:1.8}</style></head><body>
-<div class="top"><h1>👑 $ZEX COIN Admin</h1><a class="lo" href="/admin/logout">Logout</a></div>
+<div class="top"><h1>👑 $CAT COIN Admin</h1><a class="lo" href="/admin/logout">Logout</a></div>
 <p style="font-size:12px;margin-bottom:6px">${TOTP_ON ? '🔒 2FA: <b>ON</b>' : '⚠️ 2FA: <b style="color:#f59e0b">OFF</b> - <a href="/admin/2fa-setup" style="color:#f7b928">Enable now</a>'}</p>
 <p style="font-size:12px;color:#7e8ba3;margin-bottom:6px;word-break:break-all">Withdrawals: <b>Manual</b> (pehle payment bhejo, phir Approve dabao) | Group posts: <b>${esc(PAYMENT_GROUP.id)}</b> (${POST_ON_REQUEST ? 'request + paid' : 'sirf paid'})</p>
 <p style="font-size:12px;color:#7e8ba3;margin-bottom:6px;word-break:break-all">${pxLine}</p>
@@ -1394,7 +1395,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;bord
 <div class="st"><small>🎬 Total Ads Watched</small><div>${totalAds.toLocaleString('en-US')}</div></div></div>
 <div class="card"><h3>💰 Users' Balances (by coin)</h3>
 <table><tr><th>Coin</th><th>Users' Balance</th><th>Paid Out</th><th>Paid #</th></tr>
-<tr><td>$ZEX</td><td><b>${fmtC(s.zex, 'zex')}</b></td><td>-</td><td>-</td></tr>
+<tr><td>$CAT</td><td><b>${fmtC(s.zex, 'zex')}</b></td><td>-</td><td>-</td></tr>
 ${WD_COINS.map(c => `<tr><td>${COINS[c].sym}</td><td><b>${fmtC(s[c], c)}</b></td><td><b>${paidBy[c] ? Number(paidBy[c].total).toLocaleString('en-US', { maximumFractionDigits: COINS[c].dp }) : 0}</b></td><td>${paidBy[c] ? paidBy[c].n : 0}</td></tr>`).join('')}
 </table></div>
 <div class="card"><h3>⏳ Pending Withdrawal Requests</h3>${pending.length ? `<table><tr><th>User ID</th><th>Coin</th><th>Amount</th><th>Verified Refs</th><th>Ads</th><th>Total Withdrawn (paid #)</th><th>Wallet (BEP-20)</th><th>Action</th></tr>${reqRows}</table>` : '<p style="color:#7e8ba3;font-size:12px">No pending requests.</p>'}</div>
