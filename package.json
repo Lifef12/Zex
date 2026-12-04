@@ -1,7 +1,7 @@
 {
-  "name": "zex-airdrop-bot",
+  "name": "cat-coin-airdrop-bot",
   "version": "1.0.0",
-  "description": "ZEX Free $ZEX Mining - Telegram Mini App backend (@ZEX_AIRDROP_Tg_Bot)",
+  "description": "CAT Free $CAT Mining - Telegram Mini App backend (@CatCoinAirdropTG_Bot)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
