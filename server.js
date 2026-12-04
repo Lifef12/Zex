@@ -478,7 +478,7 @@ function displayName(u) { return u.username ? `@${u.username}` : (u.first_name |
 
 async function auth(req, res, next) {
     try {
-        if (!dbReady()) return res.status(503).json({ ok: false, error: 'Server is starting, please try again in a minute' });
+        if (!dbReady()) return res.status(503).json({ ok: false, error: 'DB not ready (503)' });
         if (!rl('ip:' + req.ip, 600, 60000)) return res.status(429).json({ ok: false, error: 'Too many requests. Please slow down.' });
 
         const u = validateInitData(req.headers['x-init-data']);
@@ -700,7 +700,12 @@ app.use('/api', (req, res, next) => {
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
-app.use(express.static(path.join(__dirname, 'public')));
+// index.html ko cache na karo taake Telegram hamesha naya version le
+app.use(express.static(path.join(__dirname, 'public'), {
+    setHeaders: (res, filePath) => {
+        if (/\.html?$/i.test(filePath)) res.setHeader('Cache-Control', 'no-store, must-revalidate');
+    }
+}));
 app.get('/health', (req, res) => res.send(dbReady() ? 'OK' : 'OK (database connecting)'));
 app.get('/api/ping', (req, res) => res.json({ ok: true, db: dbReady(), priceOk: pxFresh(), version: 'zex-coin-v1' }));
 
