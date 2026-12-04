@@ -216,26 +216,75 @@ async function getJSON(url, headers) {
     return r.json();
 }
 let pxBusy = false;
-async function fetchPrices() {
-    if (pxBusy) return;
-    pxBusy = true;
-    try {
-        try {
+const setPx = (p, src) => {
+    if (!validPx(p)) return false;
+    PX = { shib: +p.shib, babydoge: +p.babydoge, usdt: +p.usdt, at: Date.now(), src };
+    return true;
+};
+// Price sources (upar se neeche try hote hain, jo pehle chal jaye wahi use hota hai).
+// MEXC / Gate.io / Binance-style APIs ko key nahi chahiye. USDT = 1 USD (stablecoin) in sources ke liye.
+const PRICE_SOURCES = [
+    {
+        name: 'MEXC',
+        run: async () => {
+            const j = await getJSON('https://api.mexc.com/api/v3/ticker/price?symbols=%5B%22SHIBUSDT%22,%22BABYDOGEUSDT%22%5D');
+            const m = {};
+            (Array.isArray(j) ? j : []).forEach(x => { m[x.symbol] = Number(x.price); });
+            return { shib: m.SHIBUSDT, babydoge: m.BABYDOGEUSDT, usdt: 1 };
+        }
+    },
+    {
+        name: 'Gate.io',
+        run: async () => {
+            const [a, b] = await Promise.all([
+                getJSON('https://api.gateio.ws/api/v4/spot/tickers?currency_pair=SHIB_USDT'),
+                getJSON('https://api.gateio.ws/api/v4/spot/tickers?currency_pair=BABYDOGE_USDT')
+            ]);
+            return { shib: Number(a[0] && a[0].last), babydoge: Number(b[0] && b[0].last), usdt: 1 };
+        }
+    },
+    {
+        name: 'KuCoin',
+        run: async () => {
+            const [a, b] = await Promise.all([
+                getJSON('https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=SHIB-USDT'),
+                getJSON('https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=BABYDOGE-USDT')
+            ]);
+            return { shib: Number(a.data && a.data.price), babydoge: Number(b.data && b.data.price), usdt: 1 };
+        }
+    },
+    {
+        name: 'CoinGecko',
+        run: async () => {
             const j = await getJSON(
                 'https://api.coingecko.com/api/v3/simple/price?ids=shiba-inu,baby-doge-coin,tether&vs_currencies=usd',
                 COINGECKO_API_KEY ? { 'x-cg-demo-api-key': COINGECKO_API_KEY } : {}
             );
-            const p = { shib: j['shiba-inu'] && j['shiba-inu'].usd, babydoge: j['baby-doge-coin'] && j['baby-doge-coin'].usd, usdt: j.tether && j.tether.usd };
-            if (validPx(p)) { PX = { shib: +p.shib, babydoge: +p.babydoge, usdt: +p.usdt, at: Date.now(), src: 'CoinGecko' }; return; }
-        } catch (e) { console.log('CoinGecko price error:', e.message); }
-        try {
-            const j = await getJSON(
-                'https://min-api.cryptocompare.com/data/pricemulti?fsyms=SHIB,BABYDOGE,USDT&tsyms=USD',
-                CRYPTOCOMPARE_API_KEY ? { authorization: 'Apikey ' + CRYPTOCOMPARE_API_KEY } : {}
-            );
-            const p = { shib: j.SHIB && j.SHIB.USD, babydoge: j.BABYDOGE && j.BABYDOGE.USD, usdt: j.USDT && j.USDT.USD };
-            if (validPx(p)) { PX = { shib: +p.shib, babydoge: +p.babydoge, usdt: +p.usdt, at: Date.now(), src: 'CryptoCompare' }; return; }
-        } catch (e) { console.log('CryptoCompare price error:', e.message); }
+            return { shib: j['shiba-inu'] && j['shiba-inu'].usd, babydoge: j['baby-doge-coin'] && j['baby-doge-coin'].usd, usdt: j.tether && j.tether.usd };
+        }
+    }
+];
+if (CRYPTOCOMPARE_API_KEY) {
+    PRICE_SOURCES.push({
+        name: 'CryptoCompare',
+        run: async () => {
+            const j = await getJSON('https://min-api.cryptocompare.com/data/pricemulti?fsyms=SHIB,BABYDOGE,USDT&tsyms=USD',
+                { authorization: 'Apikey ' + CRYPTOCOMPARE_API_KEY });
+            return { shib: j.SHIB && j.SHIB.USD, babydoge: j.BABYDOGE && j.BABYDOGE.USD, usdt: j.USDT && j.USDT.USD };
+        }
+    });
+}
+async function fetchPrices() {
+    if (pxBusy) return;
+    pxBusy = true;
+    try {
+        for (const src of PRICE_SOURCES) {
+            try {
+                const p = await src.run();
+                if (setPx(p, src.name)) return;
+                console.log(src.name + ' price error: invalid data');
+            } catch (e) { console.log(src.name + ' price error:', e.message); }
+        }
         console.log('⚠️ Live price update failed (old snapshot', PX.at ? Math.round((Date.now() - PX.at) / 1000) + 's old' : 'none', ')');
     } finally { pxBusy = false; }
 }
