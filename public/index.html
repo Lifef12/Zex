@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<script src='//libtl.com/sdk.js' data-zone='12420797' data-sdk='show_12420797'></script>
+<link rel="preconnect" href="https://zex-uawb.onrender.com">
+<script>fetch('https://zex-uawb.onrender.com/',{mode:'no-cors'}).catch(function(){})</script>
+<script async src='//libtl.com/sdk.js' data-zone='12420797' data-sdk='show_12420797'></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>$ZEX COIN - Earn Crypto</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -212,6 +214,11 @@ input{user-select:text}
 .nav a.on,.nav a.ads.on{color:#fff;background:linear-gradient(180deg,#a66bff,#5b21c9);border-color:#cfaaff;box-shadow:0 0 14px #8b3cff,inset 0 1px 0 rgba(255,255,255,.45),0 3px 0 #2e0f73}
 .nav a#nav-earn{color:#3a2400;background:linear-gradient(180deg,#ffe58a,#f7b928 50%,#d98a00);border-color:#fff0b0;box-shadow:0 0 12px rgba(247,185,40,.7),inset 0 1px 0 rgba(255,255,255,.7),0 3px 0 #8a5600;transform:translateY(-6px)}
 .nav a#nav-earn.on{box-shadow:0 0 24px #ffc933,inset 0 1px 0 rgba(255,255,255,.8),0 3px 0 #8a5600;transform:translateY(-9px)}
+
+/* ALL 6 MENU BUTTONS SAME COLOR (clicked one turns bright purple) */
+.nav a,.nav a.ads,.nav a#nav-earn{color:#d9c8ff;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(139,92,246,.1));border:1px solid rgba(190,150,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 0 rgba(40,10,90,.9);transform:none}
+.nav a.on,.nav a.ads.on,.nav a#nav-earn.on{color:#fff;background:linear-gradient(180deg,#a66bff,#5b21c9);border-color:#cfaaff;box-shadow:0 0 14px #8b3cff,inset 0 1px 0 rgba(255,255,255,.45),0 3px 0 #2e0f73;transform:none}
+.nav a:active{transform:translateY(3px)}
 </style>
 </head>
 <body>
@@ -426,13 +433,9 @@ const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){try{tg.ready();tg.expand();}catch(e){}}
 
 // ================= CONFIG =================
-// Mini App isi server (Render) se serve hota hai, isliye API usi origin par hai.
-// Agar frontend kisi aur hosting par ho to yahan server ka full link likho: 'https://your-app.onrender.com'
 const API_BASE='https://zex-uawb.onrender.com';
 const BOT_USERNAME='ZEX_AIRDROP_Tg_Bot';
-// SECURITY ON: sirf Telegram, device lock, anti-bot, anti-inspect.
 const SECURITY_ENABLED=true;
-// Telegram ke bahar demo mode band.
 const ALLOW_PREVIEW=false;
 
 // Logos
@@ -442,16 +445,12 @@ const LOGO={
   babydoge:'https://i.ibb.co/RpCGh6rk/42dc2c7e01234bd74a170dd959a687b0.jpg'
 };
 
-// Rewards (BabyDoge amounts). $ZEX me 1:1 credit hote hain kyunke 1 $ZEX = 1 BabyDoge price.
 const BD={dayMax:1000000,round:100000,task:5000000,ad:100000,ref:7000000,join:500000,minWithdraw:60000000};
 const MIN_REFS=4,MIN_ADS=4,AD_MIN_WATCH=15000;
 const TAP_TARGET=30,ROUNDS_PER_DAY=10,TAP_REWARD=BD.round/TAP_TARGET,ROUND_COOLDOWN=0,MAX_TPS=14,FLUSH_EVERY=10;
 const PRICE_REFRESH=30000,PRICE_MAX_AGE=15*60*1000;
-// DAILY CHECK-IN: 7 din = 1,000,000 $ZEX total. Server rules.checkin bhej de to wahi use hoga.
 const CHECKIN_ZEX=[50000,75000,100000,125000,150000,200000,300000];
-// Sirf DEMO/preview ke liye (ALLOW_PREVIEW=false hone par kabhi use nahi hota)
 const DEMO_PX={shib:0.0000085,babydoge:0.00000000023,usdt:1};
-// FIX: server UTC use karta hai, isliye yahan bhi UTC (pehle local time tha)
 function dateKey(t){const x=new Date(t);return x.getUTCFullYear()+'-'+(x.getUTCMonth()+1)+'-'+x.getUTCDate()}
 
 const COINS={
@@ -487,18 +486,15 @@ const cicHTML=c=>'<span class="cic" style="background:'+COINS[c].bg+';color:'+CO
   (LOGO[c]?'<img class="cil" referrerpolicy="no-referrer" src="'+LOGO[c]+'" alt="" onerror="this.remove()">':'')+'</span>';
 
 // ================= LIVE PRICES (1 $ZEX = 1 BabyDoge price) =================
-// Real mode me prices SERVER se aati hain (/api/me ke data.prices). Phone se koi price API call nahi hoti.
 let PX={shib:0,babydoge:0,usdt:0,at:0,src:''};
 const validP=p=>!!p&&[p.shib,p.babydoge,p.usdt].every(v=>Number.isFinite(+v)&&+v>0);
 function setPrices(p,src){if(!validP(p))return false;const at=Number(p.at)||Date.now();if(at<PX.at)return false;
   PX={shib:+p.shib,babydoge:+p.babydoge,usdt:+p.usdt,at,src};return true}
 const pxOk=()=>validP(PX)&&Date.now()-PX.at<PRICE_MAX_AGE;
-// USD price of a coin. $ZEX follows BabyDoge.
 const coinPx=c=>c==='zex'?PX.babydoge:PX[c];
-// BabyDoge reward amount -> $ZEX amount (1:1 because 1 $ZEX = 1 BabyDoge price)
 const bdToZex=bd=>Number(bd)||0;
 async function fetchPrices(){
-  if(!PREVIEW)return; // real mode: server se aati hain
+  if(!PREVIEW)return;
   if(!pxOk())setPrices(Object.assign({at:Date.now()},DEMO_PX),'Demo');
   if(S)renderAll();
 }
@@ -591,7 +587,6 @@ function axHash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0,ch;i<str.length
 let DEVICE_ID='';
 try{DEVICE_ID=localStorage.getItem('zx_did')||''}catch(e){}
 if(!DEVICE_ID){DEVICE_ID=nonce();try{localStorage.setItem('zx_did',DEVICE_ID)}catch(e){}}
-// Hardware/browser fingerprint: app data clear ya reinstall karne par bhi same phone pehchana jata hai.
 function makeFp(){
   let cv='',gl='';
   try{const c=document.createElement('canvas');c.width=220;c.height=50;const x=c.getContext('2d');
@@ -624,14 +619,11 @@ async function api(path,body,retries=0){
       const text=await r.text();let data;
       try{data=JSON.parse(text)}catch(e){
         if(attempt<retries){await sleep(1500);continue}
-        // DEBUG: asli status + link + server ka jawab dikhata hai (masla pakadne ke liye)
         return{ok:false,error:'HTTP '+r.status+' | '+location.origin+path+' | '+text.slice(0,80)}}
       if((r.status===500||r.status===503)&&attempt<retries){await sleep(1500);continue}
       if(!r.ok&&!data.error)data.error='Server error ('+r.status+')';
-      // Security: multiple account / banned -> poori app lock
       if(data&&data.code==='MULTI_ACCOUNT'&&path!=='/api/me'){showLock('Multiple account detected','This device is already linked to another account.','ACCESS DENIED')}
       if(data&&data.banned&&path!=='/api/me'){showLock('Account banned','Your account is banned.','BANNED')}
-      // Security: channel chhodne par app dobara lock
       if(data&&data.error&&NEED_JOIN_RE.test(data.error)&&path!=='/api/verify'){if(S)S.isVerified=false;showVerify()}
       return data;
     }catch(e){
@@ -654,7 +646,6 @@ const rwZtxt=k=>short(bdToZex(rwBD(k)))+' $ZEX';
 const minRefs=()=>(S&&S.rules&&Number(S.rules.minRefs))||MIN_REFS;
 const minAdsReq=()=>(S&&S.rules&&Number(S.rules.minAds))||MIN_ADS;
 const refCount=()=>((S&&S.referrals)||[]).filter(r=>r&&r.id).length;
-// Minimum withdraw: 60M BabyDoge ki USD value, server se (rules.minWithdraw) ya BabyDoge live price se.
 function minWdFor(c){
   const m=S&&S.rules&&S.rules.minWithdraw;
   if(m&&typeof m==='object'&&Number(m[c]))return+m[c];
@@ -667,12 +658,12 @@ function setState(d){
   S=d;
   if(d.serverTime)timeOffset=d.serverTime-Date.now();
   if(!PREVIEW&&d.prices&&d.prices.at){
-    // server clock aur phone clock ka farq hata kar snapshot ki umar nikalo
     const age=Math.max(0,(d.serverTime||Date.now())-d.prices.at);
     setPrices(Object.assign({},d.prices,{at:Date.now()-age}),'Server');
   }
   renderAll();
-  // Security: server ne bataya ke user verified nahi (channel chhod diya) -> lock
+  // Cache save: next time app opens instantly
+  try{if(d.isVerified)localStorage.setItem('zx_cache_'+userId,JSON.stringify(d))}catch(e){}
   if(!PREVIEW&&d.isVerified===false)showVerify();
 }
 function renderAll(){
@@ -1119,12 +1110,10 @@ async function refreshMe(){
   const r=await api('/api/me');if(r.ok)setState(r.data);
 }
 setInterval(()=>{if($('tab-team').classList.contains('on')||$('tab-wallet').classList.contains('on'))refreshMe()},15000);
-// Channel chhodne wale user ko jaldi pakadne ke liye har 60 second me status refresh (kisi bhi tab par)
 setInterval(()=>{if(!BLOCKED)refreshMe()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMe()});
 
 // ================= SECURITY =================
-// Sirf Telegram ke andar chalega. Browser / Chrome me khole to lock screen.
 function secureGate(){
   const ID='This app works only inside Telegram. Please open it from the bot.';
   if(!tg||!initData||!tgUser||!tgUser.id)return['Open from Telegram',ID,'TELEGRAM ONLY'];
@@ -1141,7 +1130,6 @@ if(SECURITY_ENABLED){
     if(e.key==='F12'||(e.ctrlKey&&(k==='u'||k==='s'))||(e.ctrlKey&&e.shiftKey&&'ijc'.indexOf(k)>-1))e.preventDefault()});
 }
 try{if(tg&&tg.disableVerticalSwipes)tg.disableVerticalSwipes()}catch(e){}
-// Icon font load na ho to khali dabbe (▯) chhupa do
 window.addEventListener('load',()=>setTimeout(()=>{try{
   if(document.fonts&&!document.fonts.check('900 16px "Font Awesome 6 Free"'))document.body.classList.add('nofa');
 }catch(e){}},1500));
@@ -1153,13 +1141,20 @@ $('ref-link').value='https://t.me/'+BOT_USERNAME+'?start='+userId;
 $('rounds').innerHTML='<b></b>'.repeat(ROUNDS_PER_DAY);
 buildAssets();coinChips('cv-coins','selCv');coinChips('wd-coins','selWd');
 
+// FAST START: cache se foran open, server background me update
 async function startApp(){
   if(SECURITY_ENABLED&&!PREVIEW){const g=secureGate();if(g){showLock(g[0],g[1],g[2]);return}}
-  await withTimeout(fetchPrices(),6000);
-  const r=await api('/api/me',null,5);
+  let cached=null;
+  try{cached=JSON.parse(localStorage.getItem('zx_cache_'+userId)||'null')}catch(e){}
+  if(cached&&cached.isVerified){
+    cached.serverTime=Date.now();
+    $('loader').style.display='none';
+    setState(cached);hideVerify();switchTab('home');
+  }
+  const r=await api('/api/me',null,cached?2:5);
   if(r.code==='MULTI_ACCOUNT'){showLock('Multiple account detected','This device is already linked to another account. Only one account per device is allowed.','ACCESS DENIED');return}
   if(r.banned){showLock('Account banned','Your account is banned.','BANNED');return}
-  if(!r.ok){showRetry(r.error||'Server error');return}
+  if(!r.ok){if(cached){showToast(r.error||'Server error');return}showRetry(r.error||'Server error');return}
   $('loader').style.display='none';
   setState(r.data);
   if(r.data.isVerified){hideVerify();switchTab('home')}else showVerify();
@@ -1209,7 +1204,6 @@ startApp();
     if(!v){try{v=await withTimeout(idbGet(k),800,null)}catch(e){}}return v}
   async function setKey(k,v){try{localStorage.setItem(k,v)}catch(e){}try{await withTimeout(idbSet(k,v),800)}catch(e){}}
 
-  // true = is phone par pehle se koi aur account hai
   async function deviceConflict(){
     if(!me)return false;
     const owner=await getKey('zx_owner');
@@ -1243,15 +1237,14 @@ startApp();
     await sleep(300);box.remove();
   }
 
-  // Pehli dafa server data aane par check chalta hai
   let checked=false;
   const originalSetState=setState;
   setState=function(d){
     originalSetState(d);
     if(checked||BLOCKED)return;
     checked=true;
-    if(d.isVerified===false){intro()}              // new user: animation + check
-    else if(me){getKey('zx_owner').then(o=>{if(!o)setKey('zx_owner',me)})} // purana user: sirf phone save, block nahi
+    if(d.isVerified===false){intro()}
+    else if(me){getKey('zx_owner').then(o=>{if(!o)setKey('zx_owner',me)})}
   };
 })();
 </script>
