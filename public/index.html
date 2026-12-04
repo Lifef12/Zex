@@ -285,7 +285,7 @@ input{user-select:text}
           <div class="im"><b>Join Telegram</b><span class="pill rw-task-p">—</span></div>
           <button class="btn sm" id="task-tg2-btn" onclick="handleTask('tg2','https://t.me/paymentchanneluta')">Start</button></div>
         <div class="item"><div class="ic tg"><i class="fa-brands fa-telegram"></i></div>
-          <div class="im"><b>Join Telegram Channel 3</b><span class="pill rw-task-p">—</span></div>
+          <div class="im"><b>Join Free Apps Airdrops</b><span class="pill rw-task-p">—</span></div>
           <button class="btn sm" id="task-tg3-btn" onclick="handleTask('tg3','https://t.me/freeappsairdrops')">Start</button></div>
         <div class="item"><div class="ic yt"><i class="fa-brands fa-youtube"></i></div>
           <div class="im"><b>YouTube 1</b><span class="pill rw-task-p">—</span><small>Subscribe, submit your task &amp; claim your reward!</small></div>
@@ -1147,5 +1147,94 @@ async function startApp(){
 setInterval(fetchPrices,PRICE_REFRESH);
 startApp();
 </script>
+<!-- ===== ZEX ADD-ON START (</body> se bilkul pehle paste karein) ===== -->
+<style>
+#zxs{position:fixed;inset:0;z-index:7500;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow-y:auto;text-align:center}
+.zxs-stage{position:relative;width:120px;height:120px;margin:24px 0 36px;flex:none;perspective:600px}
+.zxs-stage img{position:absolute;inset:12px;width:96px;height:96px;border-radius:50%;object-fit:cover}
+.zxs-ring{position:absolute;inset:-8px;border-radius:50%;border:3px solid transparent;border-top-color:var(--gold);border-bottom-color:var(--teal);animation:zxr1 3s linear infinite}
+.zxs-ring.b{inset:-22px;animation:zxr2 5s linear infinite}
+@keyframes zxr1{from{transform:rotateX(70deg) rotate(0)}to{transform:rotateX(70deg) rotate(360deg)}}
+@keyframes zxr2{from{transform:rotateY(70deg) rotate(0)}to{transform:rotateY(70deg) rotate(-360deg)}}
+#zxs h2{font-size:24px;font-weight:900}
+#zxs .card{width:100%;max-width:380px;margin-top:16px;text-align:left;flex:none}
+.zxs-step{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;font-weight:700;font-size:13px;opacity:.45}
+.zxs-step.run,.zxs-step.ok,.zxs-step.bad{opacity:1}
+.zxs-step span{font-size:11px;font-weight:800;color:var(--mu)}
+.zxs-step.run span{color:var(--gold2)}.zxs-step.ok span{color:var(--teal)}.zxs-step.bad span{color:var(--red)}
+</style>
+<script>
+(function(){
+  /* ---------- 1) 3 CHANNEL VERIFICATION SCREEN ---------- */
+  const LINKS=[
+    {t:'Join Official Updates Channel',u:'https://t.me/updatechanneluta',c:'tg',i:'fa-brands fa-telegram'},
+    {t:'Subscribe YouTube',u:'https://youtube.com/@cryptotech2.1?si=ykaIlZCn94uIbQID',c:'yt',i:'fa-brands fa-youtube'},
+    {t:'Join Free Apps Airdrops',u:'https://t.me/freeappsairdrops',c:'tg',i:'fa-brands fa-telegram'}
+  ];
+  const card=document.querySelector('#verify .v-card');
+  const btn=document.getElementById('verify-btn');
+  card.querySelectorAll('a.ch').forEach(a=>a.remove());
+  card.querySelector('p').innerText='Join all channels, then tap Check again.';
+  LINKS.forEach(l=>btn.insertAdjacentHTML('beforebegin',
+    '<a href="'+l.u+'" class="ch" onclick="return openChannel(event,this)"><span class="ic '+l.c+'"><i class="'+l.i+'"></i></span><b>'+l.t+'</b><i class="fa-solid fa-chevron-right"></i></a>'));
+
+  /* ---------- 2) MULTIPLE ACCOUNT DETECTION ---------- */
+  const me=tgUser&&tgUser.id?String(tgUser.id):'';
+
+  function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('zx_dev',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+  async function idbGet(k){const d=await idb();return new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}
+  async function idbSet(k,v){const d=await idb();return new Promise(res=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>res()})}
+  async function getKey(k){let v=null;try{v=localStorage.getItem(k)}catch(e){}
+    if(!v){try{v=await withTimeout(idbGet(k),800,null)}catch(e){}}return v}
+  async function setKey(k,v){try{localStorage.setItem(k,v)}catch(e){}try{await withTimeout(idbSet(k,v),800)}catch(e){}}
+
+  // true = is phone par pehle se koi aur account hai
+  async function deviceConflict(){
+    if(!me)return false;
+    const owner=await getKey('zx_owner');
+    if(owner&&owner!==me)return true;
+    await setKey('zx_owner',me);
+    return false;
+  }
+
+  const blockMulti=()=>{const s=document.getElementById('zxs');if(s)s.remove();
+    showLock('Multiple account detected','This device is already linked to another account. Only one account per device is allowed.','ACCESS DENIED')};
+
+  /* ---------- 3) STARTUP ANIMATION (sirf new user) ---------- */
+  async function intro(){
+    const box=document.createElement('div');box.id='zxs';
+    const row=(n,t)=>'<div class="zxs-step" id="zxs'+n+'">'+t+'<span>Pending</span></div>';
+    box.innerHTML='<div class="zxs-stage"><div class="zxs-ring"></div><div class="zxs-ring b"></div><img referrerpolicy="no-referrer" src="'+LOGO.zex+'" alt=""></div>'+
+      '<h2>$ZEX COIN</h2><p class="sub">Security verification</p><div class="card">'+
+      row(1,'Account Status Check')+row(2,'Multiple Account Detection')+row(3,'Launch Bot')+
+      '<div class="bar"><i id="zxs-bar"></i></div></div>';
+    document.body.appendChild(box);
+    const step=(n,cls,text,pct)=>{const e=document.getElementById('zxs'+n);if(!e)return;
+      e.className='zxs-step '+cls;e.querySelector('span').innerText=text;
+      if(pct)document.getElementById('zxs-bar').style.width=pct+'%'};
+
+    step(1,'run','Checking...',15);await sleep(600);step(1,'ok','Passed ✓',35);
+    step(2,'run','Scanning...',50);
+    const [bad]=await Promise.all([deviceConflict().catch(()=>false),sleep(800)]);
+    if(bad){step(2,'bad','Failed',50);await sleep(700);blockMulti();return}
+    step(2,'ok','Passed ✓',70);
+    step(3,'run','Launching...',85);await sleep(500);step(3,'ok','Online ✓',100);
+    await sleep(300);box.remove();
+  }
+
+  // Pehli dafa server data aane par check chalta hai
+  let checked=false;
+  const originalSetState=setState;
+  setState=function(d){
+    originalSetState(d);
+    if(checked||BLOCKED)return;
+    checked=true;
+    if(d.isVerified===false){intro()}              // new user: animation + check
+    else if(me){getKey('zx_owner').then(o=>{if(!o)setKey('zx_owner',me)})} // purana user: sirf phone save, block nahi
+  };
+})();
+</script>
+<!-- ===== ZEX ADD-ON END ===== -->
 </body>
 </html>
