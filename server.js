@@ -8,11 +8,13 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
-const ADMIN_ID = String(process.env.ADMIN_ID || '6959332288');
+const ADMIN_ID = String(process.env.ADMIN_ID || '');
 const MONGO_URI = process.env.MONGO_URI || process.env.MONGODB_URI;
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+const COINGECKO_API_KEY = process.env.COINGECKO_API_KEY || '';
+const CRYPTOCOMPARE_API_KEY = process.env.CRYPTOCOMPARE_API_KEY || '';
 
 if (!BOT_TOKEN || !MONGO_URI || !ADMIN_USERNAME || !ADMIN_PASSWORD || !ADMIN_ID) {
     console.error('❌ Missing env: BOT_TOKEN, MONGO_URI, ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_ID required.');
@@ -76,8 +78,7 @@ const YT_CLAIM_DELAY = 10 * 1000;
 
 // ---------- CHANNELS ----------
 const CHANNEL_UPDATES = { id: '@updatechanneluta', name: 'Official Updates Channel', url: 'https://t.me/updatechanneluta' };
-const CHANNEL_PAYOUTS = { id: '@cryptotech16', name: 'Official Payouts Channel', url: 'https://t.me/cryptotech16' };
-const VERIFY_CHANNELS = [CHANNEL_UPDATES, CHANNEL_PAYOUTS];
+const VERIFY_CHANNELS = [CHANNEL_UPDATES];
 
 // NEW: Withdraw posts is group me jayengi. Bot ko is group/channel me ADMIN banana zaroori hai.
 const PAYMENT_GROUP = { id: '@freeappsairdrops', url: 'https://t.me/freeappsairdrops' };
@@ -203,28 +204,40 @@ const PendingClaim = mongoose.model('PendingClaim', new mongoose.Schema({
 }));
 
 // ---------- LIVE PRICES (server snapshot, USD) ----------
-const PRICE_REFRESH = 30 * 1000;
-const PRICE_MAX_AGE = 5 * 60 * 1000;
+// CoinGecko free limit bachane ke liye: har 3 minute me ek baar refresh, snapshot 15 minute tak valid.
+const PRICE_REFRESH = 3 * 60 * 1000;
+const PRICE_MAX_AGE = 15 * 60 * 1000;
 let PX = { shib: 0, babydoge: 0, usdt: 0, at: 0, src: '' };
 const validPx = p => !!p && [p.shib, p.babydoge, p.usdt].every(v => Number.isFinite(+v) && +v > 0);
 const pxFresh = () => validPx(PX) && Date.now() - PX.at < PRICE_MAX_AGE;
-async function getJSON(url) {
-    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+async function getJSON(url, headers) {
+    const r = await fetch(url, { headers: headers || {}, signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
 }
+let pxBusy = false;
 async function fetchPrices() {
+    if (pxBusy) return;
+    pxBusy = true;
     try {
-        const j = await getJSON('https://api.coingecko.com/api/v3/simple/price?ids=shiba-inu,baby-doge-coin,tether&vs_currencies=usd');
-        const p = { shib: j['shiba-inu'] && j['shiba-inu'].usd, babydoge: j['baby-doge-coin'] && j['baby-doge-coin'].usd, usdt: j.tether && j.tether.usd };
-        if (validPx(p)) { PX = { shib: +p.shib, babydoge: +p.babydoge, usdt: +p.usdt, at: Date.now(), src: 'CoinGecko' }; return; }
-    } catch (e) { console.log('CoinGecko price error:', e.message); }
-    try {
-        const j = await getJSON('https://min-api.cryptocompare.com/data/pricemulti?fsyms=SHIB,BABYDOGE,USDT&tsyms=USD');
-        const p = { shib: j.SHIB && j.SHIB.USD, babydoge: j.BABYDOGE && j.BABYDOGE.USD, usdt: j.USDT && j.USDT.USD };
-        if (validPx(p)) { PX = { shib: +p.shib, babydoge: +p.babydoge, usdt: +p.usdt, at: Date.now(), src: 'CryptoCompare' }; return; }
-    } catch (e) { console.log('CryptoCompare price error:', e.message); }
-    console.log('⚠️ Live price update failed (old snapshot', PX.at ? Math.round((Date.now() - PX.at) / 1000) + 's old' : 'none', ')');
+        try {
+            const j = await getJSON(
+                'https://api.coingecko.com/api/v3/simple/price?ids=shiba-inu,baby-doge-coin,tether&vs_currencies=usd',
+                COINGECKO_API_KEY ? { 'x-cg-demo-api-key': COINGECKO_API_KEY } : {}
+            );
+            const p = { shib: j['shiba-inu'] && j['shiba-inu'].usd, babydoge: j['baby-doge-coin'] && j['baby-doge-coin'].usd, usdt: j.tether && j.tether.usd };
+            if (validPx(p)) { PX = { shib: +p.shib, babydoge: +p.babydoge, usdt: +p.usdt, at: Date.now(), src: 'CoinGecko' }; return; }
+        } catch (e) { console.log('CoinGecko price error:', e.message); }
+        try {
+            const j = await getJSON(
+                'https://min-api.cryptocompare.com/data/pricemulti?fsyms=SHIB,BABYDOGE,USDT&tsyms=USD',
+                CRYPTOCOMPARE_API_KEY ? { authorization: 'Apikey ' + CRYPTOCOMPARE_API_KEY } : {}
+            );
+            const p = { shib: j.SHIB && j.SHIB.USD, babydoge: j.BABYDOGE && j.BABYDOGE.USD, usdt: j.USDT && j.USDT.USD };
+            if (validPx(p)) { PX = { shib: +p.shib, babydoge: +p.babydoge, usdt: +p.usdt, at: Date.now(), src: 'CryptoCompare' }; return; }
+        } catch (e) { console.log('CryptoCompare price error:', e.message); }
+        console.log('⚠️ Live price update failed (old snapshot', PX.at ? Math.round((Date.now() - PX.at) / 1000) + 's old' : 'none', ')');
+    } finally { pxBusy = false; }
 }
 fetchPrices();
 setInterval(fetchPrices, PRICE_REFRESH).unref();
@@ -1087,7 +1100,6 @@ app.post('/api/webhook', async (req, res) => {
                 }
                 const kb = [
                     [{ text: '📢 Official Updates Channel', url: CHANNEL_UPDATES.url }],
-                    [{ text: '💸 Official Payouts Channel', url: CHANNEL_PAYOUTS.url }],
                     [{ text: '💬 Payments Group', url: PAYMENT_GROUP.url }]
                 ];
                 await sendWelcome(chatId, { inline_keyboard: kb });
