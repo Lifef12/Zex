@@ -78,15 +78,16 @@ const YT_CLAIM_DELAY = 10 * 1000;
 
 // ---------- CHANNELS ----------
 const CHANNEL_UPDATES = { id: '@updatechanneluta', name: 'Official Updates Channel', url: 'https://t.me/updatechanneluta' };
-const VERIFY_CHANNELS = [CHANNEL_UPDATES];
+// Start verification: dono join karna lazmi (YouTube verify nahi hota)
+const CHANNEL_PAYMENTS = { id: '@freeappsairdrops', name: 'Payments Channel', url: 'https://t.me/freeappsairdrops' };
+const VERIFY_CHANNELS = [CHANNEL_UPDATES, CHANNEL_PAYMENTS];
 
 // NEW: Withdraw posts is group me jayengi. Bot ko is group/channel me ADMIN banana zaroori hai.
 const PAYMENT_GROUP = { id: '@freeappsairdrops', url: 'https://t.me/freeappsairdrops' };
 const POST_ON_REQUEST = true;    // true = withdraw request karte hi group me post | false = sirf paid hone par
 
 const TG_TASKS = {
-    tg2: { id: '@paymentchanneluta', name: 'Payment Channel', url: 'https://t.me/paymentchanneluta' },
-    tg3: { id: '@freeappsairdrops', name: 'Telegram Task Channel', url: 'https://t.me/freeappsairdrops' }
+    tg2: { id: '@cryptotech16', name: 'Telegram Task Channel', url: 'https://t.me/cryptotech16' }
 };
 const YT_TASKS = ['yt1', 'yt2'];
 
@@ -574,7 +575,7 @@ function publicUser(u, pending) {
             tg2: !!(u.tasks && u.tasks.tg2), tg3: !!(u.tasks && u.tasks.tg3),
             yt1: !!(u.tasks && u.tasks.yt1), yt2: !!(u.tasks && u.tasks.yt2)
         },
-        taskLinks: { tg2: TG_TASKS.tg2.url, tg3: TG_TASKS.tg3.url },
+        taskLinks: { tg2: TG_TASKS.tg2.url },
         tap: {
             done: t.done, max: ROUNDS_PER_DAY, target: TAP_TARGET,
             perTap: ROUND_REWARD / TAP_TARGET / U,
