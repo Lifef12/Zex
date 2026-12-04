@@ -429,8 +429,14 @@ async function sendWelcome(chatId, reply_markup) {
     return sendMsg(chatId, WELCOME_TEXT, reply_markup);
 }
 
+// FIX: Telegram check fail ho to 1 baar dobara try karta hai (temporary network/timeout masle ke liye)
 async function isMember(channel, userId) {
-    const r = await tg('getChatMember', { chat_id: channel, user_id: Number(userId) });
+    let r = null;
+    for (let i = 0; i < 2; i++) {
+        r = await tg('getChatMember', { chat_id: channel, user_id: Number(userId) });
+        if (r.ok) break;
+        if (i === 0) await sleep(400);
+    }
     if (!r.ok) { console.log('getChatMember failed for', channel, r.description || ''); return null; }
     const s = r.result.status;
     return ['member', 'administrator', 'creator'].includes(s) || (s === 'restricted' && r.result.is_member === true);
@@ -443,10 +449,12 @@ async function checkVerifyChannels(userId) {
     return { ok: missing.length === 0, missing };
 }
 
+// FIX: Agar Telegram check hi fail ho jaye (bot admin nahi / network masla), to already verified user ko
+// block NAHI karte (fail-open). Sirf tab block hota hai jab pakka pata chale ke user ne channel chhod diya.
 async function telegramGuard(user) {
     if (!user.isVerified) return 'Please verify channels first.';
     const c = await checkVerifyChannels(user.id);
-    if (c.error) return 'Could not verify right now, please try again shortly';
+    if (c.error) return null;
     if (!c.ok) {
         await User.updateOne({ id: user.id }, { isVerified: false });
         guardAt.delete(user.id);
