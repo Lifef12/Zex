@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>$ZEX COIN - Earn Crypto</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>
+:root{--bg:#070b14;--bg2:#0c1322;--card:#111a2e;--card2:#18223b;--line:rgba(255,255,255,.08);--tx:#eef2fb;--mu:#8a96b3;--gold:#f7b928;--gold2:#ffd76a;--teal:#1fd1a5;--red:#ff5c78;--blue:#4c8dff;--vio:#8b5cf6;--r:18px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--tx);min-height:100dvh;display:flex;justify-content:center;font-size:14px;font-variant-numeric:tabular-nums;overflow-x:hidden;
+background-image:radial-gradient(600px 420px at 0% -10%,rgba(247,185,40,.13),transparent 60%),radial-gradient(520px 420px at 110% 35%,rgba(76,141,255,.12),transparent 60%),radial-gradient(500px 400px at 30% 110%,rgba(31,209,165,.08),transparent 60%);background-attachment:fixed}
+button,input{font-family:inherit;color:inherit}
+input{user-select:text}
+.app{width:100%;max-width:520px;padding:14px 14px calc(98px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+
+/* header */
+.top{display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;gap:10px;align-items:center}
+.brand-logo{position:relative;overflow:hidden;width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--gold),#ff8a00);display:grid;place-items:center;font-weight:900;color:#2a1a00;font-size:20px;box-shadow:0 6px 22px rgba(247,185,40,.35)}
+.brand-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.brand b{font-size:18px;letter-spacing:.6px;display:block;font-weight:900}
+.brand small{color:var(--mu);font-size:11px;font-weight:600}
+.user{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 11px;text-align:right;max-width:160px}
+.user b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user span{font-size:10px;color:var(--mu);font-weight:600}
+.demo{color:var(--gold2)}
+.banner{display:none;background:rgba(255,92,120,.1);border:1px solid rgba(255,92,120,.35);color:#ffc2cd;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.5;font-weight:600}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.hero{background:linear-gradient(140deg,#1c2b50,#111a2e 55%,#2b1f08);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-70px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(247,185,40,.33),transparent 70%);pointer-events:none}
+.lbl{font-size:11px;color:var(--mu);font-weight:700;letter-spacing:.7px;text-transform:uppercase}
+.big{font-size:clamp(30px,9vw,38px);font-weight:900;letter-spacing:-1px;margin:6px 0 2px;word-break:break-all}
+.big small{font-size:14px;color:var(--gold);font-weight:800;margin-left:6px;letter-spacing:0}
+.usd{color:var(--mu);font-weight:600;font-size:13px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;position:relative;z-index:1}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;padding:2px 2px 0}
+.sec-h b{font-size:15px}.sec-h span{font-size:12px;color:var(--mu);font-weight:600}
+.h1{font-size:22px;font-weight:900;letter-spacing:-.3px}
+.sub{font-size:13px;color:var(--mu);line-height:1.5}
+.sub b{color:var(--tx)}
+
+/* buttons */
+.btn{border:0;border-radius:13px;padding:13px 14px;font-weight:800;font-size:14px;cursor:pointer;background:linear-gradient(135deg,var(--gold),#ff9d00);color:#241700;width:100%;display:inline-flex;justify-content:center;align-items:center;gap:8px;transition:transform .08s,opacity .15s;touch-action:manipulation;box-shadow:0 6px 18px rgba(247,185,40,.18)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.ghost{background:var(--card2);color:var(--tx);border:1px solid var(--line);box-shadow:none}
+.btn.teal{background:linear-gradient(135deg,var(--teal),#13a985);color:#03211a}
+.btn.sm{width:auto;padding:9px 15px;font-size:13px;flex:none}
+.btn.done{background:var(--card2);color:var(--mu);border:1px solid var(--line);box-shadow:none}
+
+/* coin icons + assets */
+.cic{position:relative;overflow:hidden;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:14px;flex:none;color:#fff;box-shadow:inset 0 -3px 6px rgba(0,0,0,.25)}
+.cic .cil{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.assets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.asset{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;gap:10px;align-items:center;min-width:0}
+.asset div{min-width:0}
+.asset b{display:block;font-size:15px;word-break:break-all;line-height:1.2}
+.asset span{font-size:11px;color:var(--mu);font-weight:600}
+
+/* tap */
+.tap{text-align:center}
+.tap-head{display:flex;justify-content:space-between;align-items:center;text-align:left}
+.tap-head b{display:block;font-size:16px;margin-top:2px}
+.chip{font-size:11px;font-weight:800;color:var(--gold2);background:rgba(247,185,40,.12);border-radius:99px;padding:5px 10px;white-space:nowrap}
+.core{position:relative;width:min(56vw,210px);aspect-ratio:1;margin:14px auto 14px;animation:float 3.2s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+.coin{width:100%;height:100%;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 32% 26%,#fff1bf,#f7b928 45%,#a86a00);box-shadow:0 0 0 7px rgba(247,185,40,.13),0 0 50px rgba(247,185,40,.35),inset 0 -10px 22px rgba(0,0,0,.28);display:grid;place-items:center;transition:transform .06s;touch-action:manipulation;position:relative;overflow:hidden;user-select:none}
+.coin:active{transform:scale(.95)}
+.coin .z{font-size:clamp(64px,21vw,92px);font-weight:900;color:#3d2800;text-shadow:0 3px 0 rgba(255,255,255,.45);pointer-events:none}
+.coin .zl{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none}
+.coin .lock{display:none;position:absolute;inset:0;place-items:center;font-size:34px;color:#fff;background:rgba(7,11,20,.55);border-radius:50%}
+.core.locked{animation:none}
+.core.locked .coin{filter:grayscale(.85);cursor:not-allowed}
+.core.locked .lock{display:grid}
+.fx{position:absolute;font-weight:900;font-size:15px;color:var(--gold2);pointer-events:none;animation:fx .8s ease-out forwards;text-shadow:0 2px 6px #000;z-index:3;white-space:nowrap}
+@keyframes fx{to{transform:translateY(-70px);opacity:0}}
+.tl-top{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);font-weight:700}
+.tl-top b{color:var(--tx)}
+.bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--teal));transition:width .2s}
+.rounds{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:8px}
+.rounds b{height:6px;border-radius:4px;background:var(--card2)}
+.rounds b.f{background:var(--teal)}.rounds b.cur{background:var(--gold)}
+.tl-sub{font-size:12px;color:var(--mu);margin-top:8px;font-weight:500}
+
+/* segments, lists */
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;color:var(--mu);font-weight:800;font-size:13px;padding:10px 4px;border-radius:10px;cursor:pointer}
+.seg button.on{background:var(--card2);color:var(--tx);box-shadow:inset 0 0 0 1px rgba(247,185,40,.45)}
+.item{display:flex;align-items:center;gap:12px;padding:12px 0}
+.item+.item{border-top:1px solid var(--line)}
+.ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:18px;flex:none;background:var(--card2)}
+.ic.tg{color:#2aa3e0}.ic.yt{color:#ff4040}.ic.ad{color:var(--vio)}.ic.gd{color:var(--gold)}
+.im{flex:1;min-width:0}
+.im b{display:block;font-size:14px}
+.pill{display:inline-block;font-size:11px;font-weight:800;color:var(--teal);background:rgba(31,209,165,.12);border-radius:99px;padding:2px 9px;margin-top:4px}
+.im small{display:block;font-size:11px;color:var(--mu);margin-top:4px;line-height:1.4}
+.stat{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0}
+.stat span{color:var(--mu);font-weight:500}
+.stat b{text-align:right;word-break:break-all}
+.ad-list{display:flex;flex-direction:column;gap:10px}
+.ad-card{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.ad-btn{flex:none;min-width:86px;border:0;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-weight:800;font-size:13px;padding:10px 12px;cursor:pointer}
+.ad-btn.claim{background:linear-gradient(135deg,var(--gold),#ff9d00);color:#241700}
+.ad-btn.off{background:var(--card2);color:var(--mu);cursor:not-allowed}
+
+/* forms */
+.field{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:0 6px 0 12px;margin:8px 0 12px}
+.field:focus-within{border-color:rgba(247,185,40,.6)}
+.field input{flex:1;min-width:0;background:transparent;border:0;outline:0;padding:13px 0;font-size:15px;font-weight:600}
+.field .tag{font-size:12px;color:var(--mu);font-weight:800}
+.max{border:0;background:rgba(247,185,40,.15);color:var(--gold2);font-weight:900;font-size:11px;padding:7px 10px;border-radius:8px;cursor:pointer}
+.copy{border:0;background:var(--card2);color:var(--tx);border-radius:9px;padding:8px 11px;cursor:pointer}
+.coins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+.cbtn{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:11px;color:var(--mu)}
+.cbtn.on{border-color:var(--gold);color:var(--tx);background:rgba(247,185,40,.08)}
+.cbtn .cic{width:30px;height:30px;font-size:12px}
+.recv{font-size:22px;font-weight:900;color:var(--teal);word-break:break-all;margin:4px 0 2px}
+.note{font-size:11px;color:var(--mu);margin-top:10px;line-height:1.5}
+.wd-top{display:flex;align-items:center;gap:12px}
+.wd-top .cic{width:46px;height:46px;font-size:18px}
+.wd-bal{font-size:28px;font-weight:900;word-break:break-all;line-height:1.15}
+.list-empty{text-align:center;color:var(--mu);padding:16px 0;font-size:13px}
+.tx{display:flex;align-items:center;gap:10px;padding:11px 0}
+.tx+.tx{border-top:1px solid var(--line)}
+.tx .ic,.tx .cic{width:36px;height:36px;font-size:14px}
+.tx .tm{flex:1;min-width:0}
+.tx .tm b{font-size:13px;display:block}
+.tx .tm small{font-size:11px;color:var(--mu);line-height:1.45;display:block;word-break:break-all}
+.ta{text-align:right;font-weight:800;font-size:12.5px;white-space:nowrap;line-height:1.5}
+.in{color:var(--teal)}.out{color:var(--red)}
+.st{display:inline-block;font-size:10px;font-weight:900;padding:3px 9px;border-radius:99px;letter-spacing:.3px}
+.st.pend{background:rgba(247,185,40,.15);color:var(--gold2)}
+.st.ok{background:rgba(31,209,165,.15);color:var(--teal)}
+.st.bad{background:rgba(255,92,120,.15);color:var(--red)}
+.team-big{display:flex;align-items:center;gap:14px}
+.team-big .ic{width:50px;height:50px;font-size:22px;color:var(--gold)}
+.team-big b{display:block;font-size:22px;font-weight:900;color:var(--gold2)}
+
+/* nav */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;padding:0 12px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.nav>div{pointer-events:auto;width:100%;max-width:496px;display:grid;grid-template-columns:repeat(6,1fr);background:rgba(17,26,46,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:5px;box-shadow:0 12px 30px rgba(0,0,0,.55)}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 7px;border-radius:15px;color:var(--mu);font-size:10px;font-weight:800;cursor:pointer;transition:background .15s,color .15s;touch-action:manipulation;min-width:0}
+.nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav a.on{color:var(--gold2);background:rgba(247,185,40,.12)}
+.nav a.ads{color:#b79bff}
+.nav a.ads.on{color:#d8c8ff;background:rgba(139,92,246,.2)}
+.nofa i[class*="fa-"],.nofa .ad-card .ic{display:none}
+
+/* daily check-in */
+.ck-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.ck-head b{display:block;font-size:16px;margin-top:2px}
+.ck-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.ckd{background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:9px 4px;text-align:center;min-width:0}
+.ckd small{display:block;font-size:10px;color:var(--mu);font-weight:800;letter-spacing:.3px}
+.ckd b{display:block;font-size:15px;font-weight:900;color:var(--gold2);margin:3px 0 1px}
+.ckd span{font-size:10px;color:var(--mu);font-weight:800}
+.ckd.done{background:rgba(31,209,165,.1);border-color:rgba(31,209,165,.35)}
+.ckd.done b{color:var(--teal)}.ckd.done span{color:var(--teal)}
+.ckd.now{border-color:var(--gold);background:rgba(247,185,40,.1);box-shadow:0 0 0 3px rgba(247,185,40,.12)}
+.ckd.d7{grid-column:span 2;background:linear-gradient(135deg,rgba(247,185,40,.16),rgba(139,92,246,.14))}
+.ckd.d7 b{font-size:19px}
+.tab{display:none;flex-direction:column;gap:12px}
+.tab.on{display:flex;animation:fade .2s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* overlays */
+#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%) translateY(-130px);background:var(--card2);border:1px solid rgba(247,185,40,.4);color:var(--tx);padding:11px 14px;border-radius:13px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:10px;z-index:9999;transition:transform .3s;width:92%;max-width:400px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast i{color:var(--gold)}
+#modal{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,12,.75);backdrop-filter:blur(4px)}
+#modal.show{display:flex;animation:fade .2s}
+.m-box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 18px 18px;text-align:center}
+.m-ic{width:54px;height:54px;margin:0 auto 12px;border-radius:16px;background:rgba(247,185,40,.14);color:var(--gold);display:grid;place-items:center;font-size:22px}
+.m-box h3{font-size:17px;font-weight:800;margin-bottom:14px}
+.m-info{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left}
+.m-row+.m-row{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.m-row small{display:block;font-size:10.5px;letter-spacing:.5px;color:var(--mu);font-weight:700;margin-bottom:4px;text-transform:uppercase}
+.m-row b{display:block;font-size:14px;word-break:break-all;line-height:1.45;user-select:text}
+.m-row b.amt{font-size:20px;color:var(--gold2)}
+.m-warn{margin-top:12px;font-size:12px;line-height:1.5;color:#ffc2cd;font-weight:600}
+.m-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+#loader{position:fixed;inset:0;z-index:8000;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:14px;font-weight:700;text-align:center;padding:24px}
+.spin{width:46px;height:46px;border-radius:50%;border:4px solid var(--card2);border-top-color:var(--gold);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#blocked{display:none;position:fixed;inset:0;z-index:8500;align-items:center;justify-content:center;padding:20px;background:var(--bg)}
+.bk-box{width:100%;max-width:380px;text-align:center;padding:30px 22px;border-radius:22px;background:var(--card);border:1px solid rgba(255,92,120,.4)}
+.bk-ic{font-size:54px;margin-bottom:12px}
+.bk-box h2{font-size:22px;font-weight:900;margin-bottom:10px}
+.bk-box p{font-size:14px;line-height:1.6;color:var(--mu)}
+.bk-box span{display:inline-block;margin-top:18px;padding:4px 14px;border-radius:99px;background:rgba(255,92,120,.15);color:var(--red);font-size:11px;font-weight:900;letter-spacing:2px}
+#verify{position:fixed;inset:0;z-index:7000;background:var(--bg);display:none;flex-direction:column;justify-content:center;align-items:center;padding:20px;text-align:center;overflow-y:auto}
+.v-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px 18px}
+.v-card .brand-logo{width:64px;height:64px;font-size:30px;margin:0 auto 14px;border-radius:18px}
+.v-card h3{font-size:22px;font-weight:900;margin-bottom:6px}
+.ch{display:flex;align-items:center;gap:12px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin:10px 0;text-decoration:none;color:var(--tx);text-align:left}
+.ch b{flex:1;font-size:14px}
+.ch i.fa-chevron-right{color:var(--mu)}
+@media (prefers-reduced-motion:reduce){.core{animation:none}}
+</style>
+</head>
+<body>
+
+<div id="toast"><i class="fa-solid fa-circle-info"></i><span id="toast-msg"></span></div>
+
+<div id="modal"><div class="m-box">
+  <div class="m-ic"><i id="m-icon" class="fa-solid fa-shield-halved"></i></div>
+  <h3 id="m-title">Confirm</h3>
+  <div class="m-info" id="m-rows"></div>
+  <div class="m-warn" id="m-warn"></div>
+  <div class="m-btns"><button class="btn ghost" id="m-no">Cancel</button><button class="btn" id="m-ok">Confirm</button></div>
+</div></div>
+
+<div id="loader"><div class="spin"></div><p>Loading $ZEX COIN...</p></div>
+
+<div id="blocked"><div class="bk-box"><div class="bk-ic">⛔</div><h2 id="bk-title">Access denied</h2><p id="bk-msg"></p><span id="bk-tag">ACCESS DENIED</span></div></div>
+
+<div id="verify"><div class="v-card">
+  <div class="brand-logo">Z<img referrerpolicy="no-referrer" src="https://i.ibb.co/whjQ0gJD/fac6bac3b62dc35e34d472d19e09f642.jpg" alt="" onerror="this.remove()"></div>
+  <h3>Verification Required</h3>
+  <p class="sub" style="margin-bottom:12px">Join all channels, then tap Check again.</p>
+  <a href="https://t.me/updatechanneluta" class="ch" onclick="return openChannel(event,this)"><span class="ic tg"><i class="fa-brands fa-telegram"></i></span><b>Join Channel 1</b><i class="fa-solid fa-chevron-right"></i></a>
+  <a href="https://youtube.com/@cryptotech2.1?si=A6C0ifRC2he49Rpg" class="ch" onclick="return openChannel(event,this)"><span class="ic yt"><i class="fa-brands fa-youtube"></i></span><b>Subscribe YouTube</b><i class="fa-solid fa-chevron-right"></i></a>
+  <a href="https://t.me/cryptotech16" class="ch" onclick="return openChannel(event,this)"><span class="ic tg"><i class="fa-brands fa-telegram"></i></span><b>Join Channel 3</b><i class="fa-solid fa-chevron-right"></i></a>
+  <button class="btn" id="verify-btn" style="margin-top:8px" onclick="checkVerification()">I've joined — Check again</button>
+</div></div>
+
+<div class="app">
+  <header class="top">
+    <div class="brand"><div class="brand-logo">Z<img referrerpolicy="no-referrer" src="https://i.ibb.co/whjQ0gJD/fac6bac3b62dc35e34d472d19e09f642.jpg" alt="" onerror="this.remove()"></div><div><b>$ZEX COIN</b><small>Earn • Convert • Withdraw</small></div></div>
+    <div class="user"><b id="user-name">Free User</b><span id="user-id">ID: -</span></div>
+  </header>
+
+  <div class="banner" id="srv-banner">Server update pending: balances are shown as $ZEX estimates. Convert and USDT/SHIB withdrawals activate after the backend upgrade.</div>
+
+  <!-- ================= HOME ================= -->
+  <section id="tab-home" class="tab on">
+    <div class="card hero">
+      <span class="lbl">$ZEX Balance</span>
+      <div class="big"><span id="bal-zex">0.00</span><small>$ZEX</small></div>
+      <div class="usd" id="bal-usd">≈ $0.00</div>
+      <div class="row2">
+        <button class="btn" onclick="switchTab('convert')"><i class="fa-solid fa-right-left"></i> Convert</button>
+        <button class="btn ghost" onclick="switchTab('wallet')"><i class="fa-solid fa-arrow-up-from-bracket"></i> Withdraw</button>
+      </div>
+    </div>
+
+    <div class="card tap">
+      <div class="tap-head"><div><span class="lbl">Tap to Earn</span><b id="today">+0 $ZEX today</b></div><span class="chip" id="tap-per">+0 $ZEX / tap</span></div>
+      <div class="core" id="core"><button class="coin" id="tap-coin"><span class="z">Z</span><img class="zl" referrerpolicy="no-referrer" src="https://i.ibb.co/whjQ0gJD/fac6bac3b62dc35e34d472d19e09f642.jpg" alt="" onerror="this.remove()"><span class="lock"><i class="fa-solid fa-lock"></i></span></button></div>
+      <div class="tl-top"><span id="tl-title">TAP LINE</span><b id="tl-count">0 / 30</b></div>
+      <div class="bar"><i id="tl-bar"></i></div>
+      <div class="rounds" id="rounds"></div>
+      <div class="tl-sub" id="tl-sub">Tap the coin to fill the line</div>
+    </div>
+
+    <div class="card">
+      <div class="ck-head"><div><span class="lbl">Daily Check-in</span><b>7 days = 1,000,000 $ZEX</b></div><span class="chip" id="ck-streak">Day 0 / 7</span></div>
+      <div class="ck-grid" id="ck-days"></div>
+      <button class="btn" id="ck-btn" onclick="claimCheckin()">Claim</button>
+      <p class="note" id="ck-sub">Check in every day. Missing a day restarts from Day 1.</p>
+    </div>
+  </section>
+
+  <!-- ================= EARN ================= -->
+  <section id="tab-earn" class="tab">
+    <div class="h1">Earn $ZEX</div>
+    <div class="card">
+      <div class="item" style="padding:0 0 6px"><div class="ic gd"><i class="fa-solid fa-calendar-day"></i></div>
+        <div class="im"><b>Daily Bonus</b><small>Complete 10 tap lines every day to collect your full daily bonus.</small></div></div>
+      <div class="bar"><i id="db-bar"></i></div>
+      <div class="stat"><span>Collected today</span><b id="db-text">0 / 0 $ZEX</b></div>
+      <button class="btn" onclick="switchTab('home')"><i class="fa-solid fa-hand-pointer"></i> Go to Tap</button>
+    </div>
+
+    <div class="sec-h"><b>Task Tap</b><span>Social tasks</span></div>
+    <div id="panel-tasks" style="display:flex;flex-direction:column;gap:12px">
+      <p class="sub">Complete social tasks and earn <b class="rw-task-n">—</b> each.</p>
+      <div class="card" style="padding:4px 16px">
+        <div class="item"><div class="ic tg"><i class="fa-brands fa-telegram"></i></div>
+          <div class="im"><b>Join Telegram</b><span class="pill rw-task-p">—</span></div>
+          <button class="btn sm" id="task-tg2-btn" onclick="handleTask('tg2','https://t.me/paymentchanneluta')">Start</button></div>
+        <div class="item"><div class="ic tg"><i class="fa-brands fa-telegram"></i></div>
+          <div class="im"><b>Join Telegram Channel 3</b><span class="pill rw-task-p">—</span></div>
+          <button class="btn sm" id="task-tg3-btn" onclick="handleTask('tg3','https://t.me/freeappsairdrops')">Start</button></div>
+        <div class="item"><div class="ic yt"><i class="fa-brands fa-youtube"></i></div>
+          <div class="im"><b>YouTube 1</b><span class="pill rw-task-p">—</span><small>Subscribe, submit your task &amp; claim your reward!</small></div>
+          <button class="btn sm" id="task-yt1-btn" onclick="handleYT('yt1','https://youtube.com/@cryptotech2.1?si=Se0lLUv35lh1wVTn')">Open</button></div>
+        <div class="item"><div class="ic yt"><i class="fa-brands fa-youtube"></i></div>
+          <div class="im"><b>YouTube 2</b><span class="pill rw-task-p">—</span><small>Subscribe, submit your task &amp; claim your reward!</small></div>
+          <button class="btn sm" id="task-yt2-btn" onclick="handleYT('yt2','https://youtube.com/@noor-e-eman-j4x?si=c2J3wV8q8aTyg1GF')">Open</button></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ================= WATCH ADS ================= -->
+  <section id="tab-ads" class="tab">
+    <div class="h1">Watch Ads</div>
+    <p class="sub">Open an ad, watch it fully &amp; come back to claim <b class="rw-ad-n">—</b>. <b>Unlimited</b> ads every day!</p>
+    <div class="card">
+      <div class="stat" style="padding-top:0"><span>Ads watched today</span><b id="ad-today">0</b></div>
+      <div class="stat"><span>Total ads watched</span><b id="ad-total">0</b></div>
+      <div class="stat" style="padding-bottom:0"><span>Earned from ads</span><b id="ad-earned">0 $ZEX</b></div>
+    </div>
+    <div class="ad-list" id="ad-list"></div>
+  </section>
+
+  <!-- ================= CONVERT ================= -->
+  <section id="tab-convert" class="tab">
+    <div class="h1">Convert</div>
+    <div class="card">
+      <div class="stat" style="padding-top:0"><span>From</span><b>Available: <span id="cv-avail">0 $ZEX</span></b></div>
+      <div class="field"><input type="number" id="cv-amt" placeholder="Enter $ZEX amount" inputmode="decimal" min="0" step="any" oninput="renderConvert()"><span class="tag">$ZEX</span><button class="max" onclick="cvMax()">MAX</button></div>
+      <span class="lbl">Receive</span>
+      <div class="coins" id="cv-coins"></div>
+      <span class="lbl">You will receive (estimated)</span>
+      <div class="recv" id="cv-recv">0</div>
+      <div class="usd" id="cv-usd" style="margin-bottom:14px">≈ $0.00</div>
+      <button class="btn teal" id="cv-btn" onclick="doConvert()"><i class="fa-solid fa-right-left"></i> Convert</button>
+      <p class="note">The final amount is calculated by the server at the live market rate at the moment you confirm.</p>
+    </div>
+  </section>
+
+  <!-- ================= TEAM / REFERRALS ================= -->
+  <section id="tab-team" class="tab">
+    <div class="h1">Referrals</div>
+    <div class="card team-big"><div class="ic"><i class="fa-solid fa-users"></i></div><div><span class="lbl">Per verified friend</span><b id="rw-ref-lvl">—</b></div></div>
+    <p class="sub">Invite friends and earn <b class="rw-ref-n">—</b> for every user who joins with your link and completes verification.</p>
+    <div class="card">
+      <span class="lbl">Your referral link</span>
+      <div class="field"><input type="text" id="ref-link" readonly><button class="copy" onclick="copyRefLink()"><i class="fa-solid fa-copy"></i></button></div>
+      <button class="btn" onclick="shareRefLink()"><i class="fa-solid fa-share-nodes"></i> Share Link</button>
+      <div class="stat" style="margin-top:10px"><span>Total team members</span><b id="ref-total">0 Friends</b></div>
+      <div class="stat"><span>Referral bonus earned</span><b id="ref-bonus">0 $ZEX</b></div>
+    </div>
+    <div class="card"><span class="lbl">My team</span><div id="ref-list"></div></div>
+  </section>
+
+  <!-- ================= WALLET ================= -->
+  <section id="tab-wallet" class="tab">
+    <div class="h1">Wallet</div>
+    <div class="sec-h"><b>My Assets</b><span id="portfolio"></span></div>
+    <div class="assets" id="assets"></div>
+    <div class="seg">
+      <button class="on" id="seg-wd" onclick="switchWalletSeg('wd')"><i class="fa-solid fa-arrow-up-from-bracket"></i> Withdraw</button>
+      <button id="seg-hist" onclick="switchWalletSeg('hist')"><i class="fa-solid fa-clock-rotate-left"></i> History</button>
+    </div>
+
+    <div id="panel-wd" style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <span class="lbl">Select coin</span>
+        <div class="coins" id="wd-coins"></div>
+        <div class="wd-top"><span id="wd-ic"></span><div><span class="lbl">Available balance</span><div class="wd-bal"><span id="wd-bal">0</span> <small id="wd-sym" style="font-size:13px;color:var(--gold)">USDT</small></div><div class="usd" id="wd-usd"></div></div></div>
+      </div>
+      <div class="card">
+        <div class="sub" id="wd-net" style="color:var(--tx);font-weight:600">Network: —</div>
+        <div class="field"><input type="number" id="wd-amt" placeholder="Amount" inputmode="decimal" min="0" step="any"><span class="tag" id="wd-tag">USDT</span><button class="max" onclick="setMaxWithdraw()">MAX</button></div>
+        <div class="field" style="padding-right:12px"><i class="fa-solid fa-wallet" style="color:var(--mu)"></i><input type="text" id="wd-addr" placeholder="Wallet address (0x...)" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        <button class="btn" id="wd-btn" onclick="requestWithdraw()">Withdraw</button>
+        <p class="note">Wrong address or network means your funds are lost forever. Requests are reviewed and approved by admin.</p>
+      </div>
+      <div class="card"><span class="lbl">Withdrawal history</span><div id="wd-list"></div></div>
+    </div>
+
+    <div id="panel-hist" style="display:none" class="card"><span class="lbl">Transaction history</span><div id="tx-list"></div></div>
+  </section>
+</div>
+
+<nav class="nav"><div>
+  <a class="on" id="nav-home" onclick="switchTab('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <a id="nav-earn" onclick="switchTab('earn')"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>Earn</span></a>
+  <a class="ads" id="nav-ads" onclick="switchTab('ads')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><span>Ads</span></a>
+  <a id="nav-convert" onclick="switchTab('convert')"><svg viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg><span>Convert</span></a>
+  <a id="nav-team" onclick="switchTab('team')"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span>Team</span></a>
+  <a id="nav-wallet" onclick="switchTab('wallet')"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></svg><span>Wallet</span></a>
+</div></nav>
+
+<script>
+/* ================= ADS (Monetag REMOVED for now) =================
+   Baad mein Monetag add karna ho to:
+   1) <head> mein Monetag SDK script tag wapas lagao
+   2) ADS_ENABLED = true karo
+   3) Neeche showRewardedAd / autoAd me original Monetag code wapas daalo
+   ADS_ENABLED=false hone par Watch Ads tab me 15s ka placeholder timer chalta hai. */
+const ADS_ENABLED=false;
+function showRewardedAd(){return Promise.resolve(true)}
+function autoAd(){}
+</script>
+<script>
+/* =====================================================================
+   $ZEX COIN — Telegram Mini App (frontend)
+
+   PRICING MODEL (sab kuch BabyDoge ki live price par):
+   - 1 $ZEX = 1 BabyDoge ki live USD price (background me, screen par price show nahi hoti).
+   - Reward amounts (task, ad, tap, referral, join) BabyDoge amounts hain => $ZEX me 1:1 credit.
+   - Convert: coinAmount = ZEX x BabyDogeUSD / coinUSD   (USDT / SHIB / BABYDOGE)
+   - Minimum withdraw: 60,000,000 BabyDoge ki USD value, har coin me BabyDoge live price se convert.
+
+   BACKEND CONTRACT (server.js ko is hisab se update karna hai):
+   /api/me (and every endpoint) returns data:
+     balances: { zex, usdt, shib, babydoge }      <- separate balances (never mixed)
+     prices:   { shib, babydoge, usdt, at }       <- server price snapshot (USD)
+     rewardsBD:{ dayMax, round, task, ad, ref, join }  <- BabyDoge amounts (= $ZEX amounts 1:1)
+     tap: { done, max, target, perTap, lineTaps, cooldown, nextTime }
+     ads: { reward, watched, earnedZex }
+     rules: { minRefs, minAds, minWithdraw: { usdt, shib, babydoge } }
+     referrals: [{ id, date, bonus, bonusZex }]
+     withdrawals: [{ coin, amount, address, date, status: PENDING|APPROVED|REJECTED }]
+     transactions: [{ type, coin, amount, dir, date } | { type:'convert', from, to, date }]
+   POST /api/convert  { coin, zex, quote }        -> atomic: -ZEX, +coin, server BabyDoge price snapshot use kare
+   POST /api/withdraw { coin, amount, address }   -> uses that coin's balance only
+   Client prices sirf estimate ke liye hain; server apni price snapshot se hi credit/convert kare.
+   ===================================================================== */
+const tg=window.Telegram&&window.Telegram.WebApp;
+if(tg){try{tg.ready();tg.expand();}catch(e){}}
+
+// ================= CONFIG =================
+const API_BASE='https://usdc-one-2.onrender.com';
+const BOT_USERNAME='ZEX_AIRDROP_Tg_Bot';
+// DEV MODE: client-side website security OFF. Production launch se pehle TRUE karna hai.
+const SECURITY_ENABLED=false;
+// DEV MODE: Telegram ke bahar (browser) demo/mock mode chalta hai. Production me FALSE.
+const ALLOW_PREVIEW=true;
+
+// Logos
+const LOGO={
+  zex:'https://i.ibb.co/whjQ0gJD/fac6bac3b62dc35e34d472d19e09f642.jpg',
+  shib:'https://i.ibb.co/qYjHFfwj/545b7362a2937dc583c8a98c6165d349.jpg',
+  babydoge:'https://i.ibb.co/RpCGh6rk/42dc2c7e01234bd74a170dd959a687b0.jpg'
+};
+
+// Rewards (BabyDoge amounts). $ZEX me 1:1 credit hote hain kyunke 1 $ZEX = 1 BabyDoge price.
+const BD={dayMax:1000000,round:100000,task:5000000,ad:100000,ref:7000000,join:500000,minWithdraw:60000000};
+const MIN_REFS=4,MIN_ADS=4,AD_MIN_WATCH=15000;
+const TAP_TARGET=30,ROUNDS_PER_DAY=10,TAP_REWARD=BD.round/TAP_TARGET,ROUND_COOLDOWN=0,MAX_TPS=14,FLUSH_EVERY=10;
+const PRICE_REFRESH=30000,PRICE_MAX_AGE=5*60*1000;
+// DAILY CHECK-IN: 7 din = 1,000,000 $ZEX total. Server rules.checkin bhej de to wahi use hoga.
+const CHECKIN_ZEX=[50000,75000,100000,125000,150000,200000,300000];
+// Sirf DEMO/preview ke liye: agar live price API block ho to ye use hoti hai. Real mode me kabhi nahi.
+const DEMO_PX={shib:0.0000085,babydoge:0.00000000023,usdt:1};
+function dateKey(t){const x=new Date(t);return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate()}
+
+const COINS={
+  zex:{sym:'$ZEX',dp:2,bg:'linear-gradient(135deg,#f7b928,#ff8a00)',fg:'#2a1a00',t:'Z'},
+  usdt:{sym:'USDT',dp:6,bg:'#26a17b',fg:'#fff',t:'₮',net:'USDT • BEP-20 (BSC)'},
+  shib:{sym:'SHIB',dp:2,bg:'#e4572e',fg:'#fff',t:'S',net:'SHIB • BEP-20 (BSC)'},
+  babydoge:{sym:'BABYDOGE',dp:0,bg:'#c8860b',fg:'#fff',t:'B',net:'BabyDoge • BEP-20 (BSC)'}
+};
+const WD_COINS=['usdt','shib','babydoge'];
+
+const initData=(tg&&tg.initData)||'';
+const tgUser=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
+const userId=(tgUser&&tgUser.id)||777777;
+const PREVIEW=ALLOW_PREVIEW&&!initData;
+
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const withTimeout=(p,ms,fb)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(fb),ms))]);
+const nonce=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now()+'-'+Math.random().toString(16).slice(2));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(n,dp)=>(Number(n)||0).toLocaleString('en-US',{maximumFractionDigits:dp,minimumFractionDigits:0});
+const fmtC=(n,c)=>num(n,COINS[c]?COINS[c].dp:2);
+const fmtZ=n=>num(n,2);
+const floorDp=(n,d)=>{const f=Math.pow(10,d);return Math.floor((Number(n)||0)*f+1e-9)/f};
+const ceilDp=(n,d)=>{const f=Math.pow(10,d);return Math.ceil((Number(n)||0)*f-1e-9)/f};
+const r8=n=>Math.round(n*1e8)/1e8;
+function usd(n){n=Number(n)||0;if(n===0)return '$0.00';if(n>=1)return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(n>=0.01)return '$'+n.toFixed(4);return '$'+n.toFixed(Math.min(14,-Math.floor(Math.log10(n))+3))}
+const short=n=>{n=Number(n)||0;return n>=1e9?+(n/1e9).toFixed(2)+'B':n>=1e6?+(n/1e6).toFixed(2)+'M':n>=1e4?+(n/1e3).toFixed(1)+'K':num(n,2)};
+function fmtDate(d){if(!d)return '-';const x=new Date(d);return isNaN(x)?'-':x.toLocaleDateString()}
+function fmtDT(d){if(!d)return '-';const x=new Date(d);return isNaN(x)?'-':x.toLocaleDateString()+' '+x.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+const cicHTML=c=>'<span class="cic" style="background:'+COINS[c].bg+';color:'+COINS[c].fg+'">'+COINS[c].t+
+  (LOGO[c]?'<img class="cil" referrerpolicy="no-referrer" src="'+LOGO[c]+'" alt="" onerror="this.remove()">':'')+'</span>';
+
+// ================= LIVE PRICES (1 $ZEX = 1 BabyDoge price) =================
+// Prices sirf background me use hoti hain (rewards / convert / min withdraw). Screen par show nahi hoti.
+let PX={shib:0,babydoge:0,usdt:0,at:0,src:''};
+const validP=p=>!!p&&[p.shib,p.babydoge,p.usdt].every(v=>Number.isFinite(+v)&&+v>0);
+function setPrices(p,src){if(!validP(p))return false;const at=Number(p.at)||Date.now();if(at<PX.at)return false;
+  PX={shib:+p.shib,babydoge:+p.babydoge,usdt:+p.usdt,at,src};return true}
+const pxOk=()=>validP(PX)&&Date.now()-PX.at<PRICE_MAX_AGE;
+// USD price of a coin. $ZEX follows BabyDoge.
+const coinPx=c=>c==='zex'?PX.babydoge:PX[c];
+// BabyDoge reward amount -> $ZEX amount (1:1 because 1 $ZEX = 1 BabyDoge price)
+const bdToZex=bd=>Number(bd)||0;
+async function fetchJSON(url){const c=new AbortController();const t=setTimeout(()=>c.abort(),8000);
+  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+let pxBusy=false;
+async function fetchPrices(){
+  if(pxBusy)return;pxBusy=true;
+  try{
+    try{const j=await fetchJSON('https://api.coingecko.com/api/v3/simple/price?ids=shiba-inu,baby-doge-coin,tether&vs_currencies=usd');
+      if(setPrices({shib:j['shiba-inu']&&j['shiba-inu'].usd,babydoge:j['baby-doge-coin']&&j['baby-doge-coin'].usd,usdt:j.tether&&j.tether.usd,at:Date.now()},'CoinGecko'))return;}catch(e){}
+    try{const j=await fetchJSON('https://min-api.cryptocompare.com/data/pricemulti?fsyms=SHIB,BABYDOGE,USDT&tsyms=USD');
+      if(setPrices({shib:j.SHIB&&j.SHIB.USD,babydoge:j.BABYDOGE&&j.BABYDOGE.USD,usdt:j.USDT&&j.USDT.USD,at:Date.now()},'CryptoCompare'))return;}catch(e){}
+  }finally{
+    pxBusy=false;
+    if(PREVIEW&&!pxOk())setPrices(Object.assign({at:Date.now()},DEMO_PX),'Demo');
+    if(S)renderAll();
+  }
+}
+
+// ================= DEMO / MOCK SERVER (sirf browser preview) =================
+const MOCK={bal:{zex:0,usdt:0,shib:0,babydoge:0},isVerified:false,joined:false,ck:{day:0,last:''},adsToday:0,adsDay:'',lineTaps:0,tapDone:0,nextTime:0,tasks:{},proof:null,ads:0,adsZ:0,adTok:null,adAt:0,
+  referrals:[1,2,3,4].map(i=>({id:100000000+i*7919,date:Date.now()-864e5*i,bonus:BD.ref})),withdrawals:[],tx:[]};
+function mockData(){return{balances:Object.assign({},MOCK.bal),isVerified:MOCK.isVerified,serverTime:Date.now(),
+  rules:{minRefs:MIN_REFS,minAds:MIN_ADS},rewardsBD:Object.assign({},BD),
+  tap:{done:MOCK.tapDone,max:ROUNDS_PER_DAY,target:TAP_TARGET,perTap:TAP_REWARD,lineTaps:MOCK.lineTaps,cooldown:ROUND_COOLDOWN,nextTime:MOCK.nextTime},
+  ads:{reward:BD.ad,watched:MOCK.ads,earnedZex:MOCK.adsZ,today:MOCK.adsDay===dateKey(Date.now())?MOCK.adsToday:0},
+  checkin:Object.assign({},MOCK.ck),tasks:Object.assign({},MOCK.tasks),proof:MOCK.proof,
+  referrals:MOCK.referrals,withdrawals:MOCK.withdrawals,transactions:MOCK.tx}}
+// Reward credit: BabyDoge amount = $ZEX amount (1:1)
+function mockCredit(bd,type){
+  const z=r8(bd);MOCK.bal.zex=r8(MOCK.bal.zex+z);
+  const top=MOCK.tx[0];
+  if(type==='tap'&&top&&top.type==='tap'&&Date.now()-top.date<60000){top.amount=r8(top.amount+z);top.date=Date.now();}
+  else MOCK.tx.unshift({type,dir:'in',coin:'zex',amount:z,date:Date.now()});
+  if(MOCK.tx.length>150)MOCK.tx.pop();return z;
+}
+function mockCreditZex(z,type){MOCK.bal.zex=r8(MOCK.bal.zex+z);
+  MOCK.tx.unshift({type,dir:'in',coin:'zex',amount:z,date:Date.now()});if(MOCK.tx.length>150)MOCK.tx.pop();return z}
+async function mockApi(path,body){
+  await sleep(250);body=body||{};
+  const ok=x=>Object.assign({ok:true,data:mockData()},x||{});
+  const bad=e=>({ok:false,error:e,data:mockData()});
+  const noPx='Live price unavailable. Please try again.';
+  switch(path){
+    case '/api/me':return ok();
+    case '/api/verify':{MOCK.isVerified=true;let jb=false;if(!MOCK.joined){mockCredit(BD.join,'bonus');MOCK.joined=true;jb=true}return ok({joinBonus:jb});}
+    case '/api/tap':{
+      if(MOCK.tapDone>=ROUNDS_PER_DAY)return bad('Daily limit reached');
+      if(Date.now()<MOCK.nextTime)return bad('Wait for the next line');
+      const n=Math.min(Math.max(0,Math.floor(body.taps||0)),TAP_TARGET-MOCK.lineTaps);
+      if(n)mockCredit(n*TAP_REWARD,'tap');
+      MOCK.lineTaps+=n;if(MOCK.lineTaps>=TAP_TARGET){MOCK.lineTaps=0;MOCK.tapDone++;MOCK.nextTime=Date.now()+ROUND_COOLDOWN}
+      return ok();}
+    case '/api/task':
+      if(MOCK.tasks[body.taskId])return bad('Task already claimed');
+      mockCredit(BD.task,'task');MOCK.tasks[body.taskId]=true;return ok();
+    case '/api/yt/submit':
+      if(MOCK.tasks[body.taskId])return bad('Task already claimed');MOCK.proof={task:body.taskId};return ok();
+    case '/api/yt/claim':
+      if(!MOCK.proof||MOCK.proof.task!==body.taskId)return bad('Submit the task first');
+      mockCredit(BD.task,'task');MOCK.tasks[body.taskId]=true;MOCK.proof=null;return ok();
+    case '/api/ad/start':MOCK.adTok=nonce();MOCK.adAt=Date.now();return ok({token:MOCK.adTok});
+    case '/api/ad/claim':{
+      if(!MOCK.adTok||body.token!==MOCK.adTok)return bad('Invalid or expired ad session');
+      if(Date.now()-MOCK.adAt<AD_MIN_WATCH-1000)return bad('Too early: watch the full ad');
+      const z=mockCredit(BD.ad,'ad');
+      const dk=dateKey(Date.now());if(MOCK.adsDay!==dk){MOCK.adsDay=dk;MOCK.adsToday=0}
+      MOCK.adTok=null;MOCK.ads++;MOCK.adsToday++;MOCK.adsZ=r8(MOCK.adsZ+z);return ok({reward:BD.ad,rewardZex:z});}
+    case '/api/checkin':{
+      const today=dateKey(Date.now()),yest=dateKey(Date.now()-864e5);
+      if(MOCK.ck.last===today)return bad('Already checked in today. Come back tomorrow!');
+      const d=(MOCK.ck.last===yest&&MOCK.ck.day<7)?MOCK.ck.day+1:1;
+      const z=CHECKIN_ZEX[d-1];mockCreditZex(z,'checkin');MOCK.ck={day:d,last:today};
+      return ok({reward:z,day:d});}
+    case '/api/convert':{
+      const c=body.coin;if(WD_COINS.indexOf(c)<0)return bad('Invalid coin');
+      if(!pxOk())return bad(noPx);
+      const z=floorDp(body.zex,2);if(!(z>0))return bad('Enter a valid $ZEX amount');
+      if(z>MOCK.bal.zex+1e-9)return bad('Insufficient $ZEX balance');
+      if(body.quote&&Math.abs(body.quote.coin-PX[c])/PX[c]>0.02)return bad('Price changed. Please try again.');
+      const amt=floorDp(z*PX.babydoge/PX[c],8);if(!(amt>0))return bad('Amount too small');
+      MOCK.bal.zex=r8(MOCK.bal.zex-z);MOCK.bal[c]=r8(MOCK.bal[c]+amt);
+      MOCK.tx.unshift({type:'convert',from:{coin:'zex',amount:z},to:{coin:c,amount:amt},date:Date.now()});
+      return ok({result:{zex:z,coin:c,amount:amt}});}
+    case '/api/withdraw':{
+      const c=body.coin;if(WD_COINS.indexOf(c)<0)return bad('Invalid coin');
+      const a=Number(body.amount)||0,mn=minWdFor(c);
+      if(!mn)return bad(noPx);
+      if(a<mn)return bad('Minimum withdrawal is '+fmtC(mn,c)+' '+COINS[c].sym);
+      if(MOCK.referrals.length<MIN_REFS)return bad('You need at least '+MIN_REFS+' verified referrals to withdraw.');
+      if(MOCK.ads<MIN_ADS)return bad('Watch at least '+MIN_ADS+' ads before withdraw. You watched '+MOCK.ads+'.');
+      if(a>MOCK.bal[c]+1e-9)return bad('Insufficient '+COINS[c].sym+' balance');
+      if(!/^0x[a-fA-F0-9]{40}$/.test(body.address||''))return bad('Invalid wallet address');
+      MOCK.bal[c]=r8(MOCK.bal[c]-a);
+      MOCK.withdrawals.unshift({coin:c,date:Date.now(),address:body.address,amount:a,status:'PENDING'});
+      MOCK.tx.unshift({type:'withdraw',dir:'out',coin:c,amount:a,date:Date.now(),status:'PENDING'});
+      return ok();}
+  }
+  return bad('Unknown API '+path);
+}
+
+// ================= API =================
+function axHash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return(4294967296*(2097151&h2)+(h1>>>0)).toString(16)}
+let DEVICE_ID='';
+try{DEVICE_ID=localStorage.getItem('ax_did')||''}catch(e){}
+if(!DEVICE_ID){DEVICE_ID=nonce();try{localStorage.setItem('ax_did',DEVICE_ID)}catch(e){}}
+// SECURITY OFF: device fingerprinting / 1-phone-1-account lock disabled. Sirf install id bheja jata hai.
+const DEVICE_FP=axHash(DEVICE_ID);
+
+let BLOCKED=false;
+async function api(path,body,retries=0){
+  if(PREVIEW)return mockApi(path,body);
+  if(BLOCKED)return{ok:false,error:'Access blocked.'};
+  if(!initData)return{ok:false,error:'Please open this app from the bot.'};
+  for(let attempt=0;attempt<=retries;attempt++){
+    const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),20000);
+    try{
+      const r=await fetch(API_BASE+path,{method:'POST',
+        headers:{'Content-Type':'application/json','x-init-data':initData,'x-device-id':DEVICE_ID,'x-device-fp':DEVICE_FP,'x-device-fp2':DEVICE_FP,'x-ts':String(Date.now()),'x-nonce':nonce()},
+        body:JSON.stringify(body||{}),signal:ctrl.signal});
+      const text=await r.text();let data;
+      try{data=JSON.parse(text)}catch(e){
+        if(attempt<retries){await sleep(1500);continue}
+        return{ok:false,error:(r.status===404||r.status>=500)?'Server is starting, please try again in a minute':'Server is busy ('+r.status+'), please try again shortly'}}
+      if((r.status===500||r.status===503)&&attempt<retries){await sleep(1500);continue}
+      if(!r.ok&&!data.error)data.error='Server error ('+r.status+')';
+      return data;
+    }catch(e){
+      if(attempt<retries){await sleep(1500);continue}
+      return{ok:false,error:e.name==='AbortError'?'Server is waking up, please try again in 30 seconds':'Network error, please try again'};
+    }finally{clearTimeout(timer)}
+  }
+}
+
+// ================= STATE =================
+let S=null,timeOffset=0,busy=false;const taskState={};
+const isZexServer=()=>!!(S&&S.balances);
+const canMulti=()=>PREVIEW||isZexServer();
+function balances(){
+  if(S&&S.balances){const b=S.balances;return{zex:+b.zex||0,usdt:+b.usdt||0,shib:+b.shib||0,babydoge:+b.babydoge||0}}
+  return{zex:bdToZex(S?S.balance:0),usdt:0,shib:0,babydoge:0}; // legacy server: estimate
+}
+const rwBD=k=>{const r=S&&(S.rewardsBD||S.rewards);return(r&&Number(r[k]))||BD[k]};
+const rwZtxt=k=>short(bdToZex(rwBD(k)))+' $ZEX';
+const minRefs=()=>(S&&S.rules&&Number(S.rules.minRefs))||MIN_REFS;
+const minAdsReq=()=>(S&&S.rules&&Number(S.rules.minAds))||MIN_ADS;
+const refCount=()=>((S&&S.referrals)||[]).filter(r=>r&&r.id).length;
+// Minimum withdraw: 60M BabyDoge ki USD value, BabyDoge live price se har coin me convert.
+function minWdFor(c){
+  const m=S&&S.rules&&S.rules.minWithdraw;
+  if(m&&typeof m==='object'&&Number(m[c]))return+m[c];
+  if(c==='babydoge')return(typeof m==='number'&&m)||BD.minWithdraw;
+  if(!pxOk())return 0;
+  return ceilDp(BD.minWithdraw*PX.babydoge/PX[c],COINS[c].dp);
+}
+
+function setState(d){
+  S=d;
+  if(d.serverTime)timeOffset=d.serverTime-Date.now();
+  if(!PREVIEW&&d.prices)setPrices(d.prices,'Server');
+  renderAll();
+}
+function renderAll(){
+  if(!S)return;
+  $('srv-banner').style.display=(!PREVIEW&&!isZexServer())?'block':'none';
+  showBalance();renderRewards();updateTaskButtons();renderReferrals();
+  renderWithdraw();renderWdHistory();renderTx();renderAdBtn();renderTap();renderConvert();renderCheckin();
+}
+
+// ================= UI HELPERS =================
+function showToast(m){const t=$('toast');$('toast-msg').innerText=m;t.classList.add('show');clearTimeout(showToast._t);showToast._t=setTimeout(()=>t.classList.remove('show'),3000)}
+const showVerify=()=>{$('verify').style.display='flex'};
+const hideVerify=()=>{$('verify').style.display='none'};
+function openLink(url){
+  try{if(tg&&tg.openTelegramLink&&url.indexOf('https://t.me/')===0){tg.openTelegramLink(url);return}}catch(e){}
+  try{if(tg&&tg.openLink){tg.openLink(url);return}}catch(e){}
+  window.open(url,'_blank');
+}
+function openChannel(e,el){e.preventDefault();openLink(el.getAttribute('href'));return false}
+function confirmBox(o){return new Promise(res=>{
+  const m=$('modal');$('m-title').innerText=o.title;$('m-icon').className='fa-solid '+(o.icon||'fa-shield-halved');
+  $('m-rows').innerHTML=o.rows.map(r=>'<div class="m-row"><small>'+esc(r[0])+'</small><b'+(r[2]?' class="amt"':'')+'>'+esc(r[1])+'</b></div>').join('');
+  $('m-warn').innerText=o.warn||'';$('m-warn').style.display=o.warn?'block':'none';
+  $('m-ok').innerText=o.ok||'Confirm';$('m-no').innerText=o.no||'Cancel';$('m-ok').disabled=false;
+  m.classList.add('show');
+  const done=v=>{$('m-ok').onclick=null;$('m-no').onclick=null;m.classList.remove('show');res(v)};
+  $('m-ok').onclick=()=>{$('m-ok').disabled=true;done(true)};$('m-no').onclick=()=>done(false);
+})}
+function showLock(title,msg,tag){
+  BLOCKED=true;['loader','verify'].forEach(id=>{$(id).style.display='none'});
+  $('bk-title').innerText=title;$('bk-msg').innerText=msg;$('bk-tag').innerText=tag||'ACCESS DENIED';$('blocked').style.display='flex';
+}
+function showRetry(msg){const l=$('loader');l.style.display='flex';
+  l.innerHTML='<p style="color:var(--red);max-width:300px">'+esc(msg)+'</p><button class="btn" style="width:auto;padding:13px 34px" onclick="location.reload()">Try again</button>'}
+
+// ================= BALANCES / REWARDS =================
+function buildAssets(){
+  $('assets').innerHTML=['zex','usdt','shib','babydoge'].map(c=>'<div class="asset">'+cicHTML(c)+'<div><b id="a-'+c+'">0</b><span id="u-'+c+'">'+COINS[c].sym+'</span></div></div>').join('');
+}
+function showBalance(){
+  if(!S)return;
+  const b=balances();b.zex+=bdToZex((inflight+pending)*tapInfo().per);
+  $('bal-zex').innerText=fmtZ(b.zex);
+  $('bal-usd').innerText=pxOk()?'≈ '+usd(b.zex*coinPx('zex')):'';
+  let tot=0;
+  ['zex','usdt','shib','babydoge'].forEach(c=>{
+    $('a-'+c).innerText=fmtC(b[c],c);
+    const v=pxOk()?b[c]*coinPx(c):0;tot+=v;
+    $('u-'+c).innerText=COINS[c].sym+(pxOk()?' • '+usd(v):'');
+  });
+  $('portfolio').innerText=pxOk()?'Total ≈ '+usd(tot):'';
+}
+
+// ================= DAILY CHECK-IN (7 days) =================
+let ckBusy=false;
+const ckList=()=>{const c=S&&S.rules&&S.rules.checkin;return(Array.isArray(c)&&c.length===7)?c.map(Number):CHECKIN_ZEX};
+function ckState(){
+  const c=(S&&S.checkin)||{day:0,last:''},today=dateKey(srvNow()),yest=dateKey(srvNow()-864e5);
+  let day=Number(c.day)||0,can=true;
+  if(c.last===today)can=false;
+  else if(c.last===yest){if(day>=7)day=0}
+  else day=0;
+  return{day,can};
+}
+function renderCheckin(){
+  if(!S)return;
+  const st=ckState(),L=ckList();
+  $('ck-days').innerHTML=L.map((z,i)=>{
+    let cls=i<st.day?'done':(i===st.day&&st.can?'now':'');if(i===6)cls+=" d7";
+    return '<div class="ckd '+cls+'"><small>DAY '+(i+1)+'</small><b>'+short(z)+'</b><span>'+(i<st.day?'✓ Claimed':'$ZEX')+'</span></div>'}).join('');
+  $('ck-streak').innerText='Day '+st.day+' / 7';
+  const b=$('ck-btn');b.disabled=ckBusy||!st.can;
+  b.innerHTML=ckBusy?'Claiming...':st.can?'Claim Day '+(st.day+1)+' • +'+num(L[st.day],0)+' $ZEX':'Checked in today ✓ Come back tomorrow';
+  b.className=st.can?'btn':'btn done';
+  $('ck-sub').innerText=st.can?'Check in every day. Missing a day restarts from Day 1.':'Next check-in: Day '+(st.day>=7?1:st.day+1)+' tomorrow. Do not miss a day!';
+}
+async function claimCheckin(){
+  if(!S||!S.isVerified){showVerify();return}
+  if(ckBusy||!ckState().can)return;
+  ckBusy=true;renderCheckin();
+  await showRewardedAd();
+  const r=await api('/api/checkin',{});
+  ckBusy=false;
+  if(!r.ok){showToast(r.error||'Check-in failed');if(r.data)setState(r.data);else renderCheckin();return}
+  setState(r.data);
+  showToast('Day '+(r.day||ckState().day)+' check-in! +'+num(r.reward!=null?r.reward:0,0)+' $ZEX');
+}
+function renderRewards(){
+  const set=(id,t)=>{const e=$(id);if(e)e.innerText=t};
+  const all=(cls,t)=>document.querySelectorAll('.'+cls).forEach(e=>{e.innerText=t});
+  set('rw-day',rwZtxt('dayMax'));set('rw-ref',rwZtxt('ref'));set('rw-task',rwZtxt('task'));
+  set('rw-ref-lvl',rwZtxt('ref'));
+  all('rw-task-n',rwZtxt('task'));all('rw-task-p','+'+rwZtxt('task'));
+  all('rw-ref-n',rwZtxt('ref'));
+  all('rw-ad-n','+'+fmtZ(bdToZex(adRewardBD()))+' $ZEX');
+}
+
+// ================= VERIFICATION =================
+let verifying=false;
+async function checkVerification(){
+  if(verifying)return;verifying=true;
+  const btn=$('verify-btn');btn.innerText='Checking...';btn.disabled=true;
+  const r=await api('/api/verify',null,2);
+  verifying=false;btn.innerText="I've joined — Check again";btn.disabled=false;
+  if(!r.ok){showToast(r.missing&&r.missing.length?'Must join all channels and tap Check again.':(r.error||'Verification failed'));return}
+  setState(r.data);hideVerify();switchTab('home');
+  showToast(r.joinBonus?'Verified! Joining bonus +'+fmtZ(bdToZex(rwBD('join')))+' $ZEX added':'Verification successful!');
+}
+
+// ================= TAP SYSTEM =================
+let pending=0,inflight=0,tapBusy=false,flushT=null,tapTimes=[],strikes=0,tapLockUntil=0;
+const srvNow=()=>Date.now()+timeOffset;
+function tapInfo(){const t=(S&&S.tap)||{};
+  return{next:t.nextTime||0,done:t.done||0,max:t.max||ROUNDS_PER_DAY,target:t.target||TAP_TARGET,per:t.perTap||TAP_REWARD,line:t.lineTaps||0,cool:t.cooldown||ROUND_COOLDOWN}}
+const lineTotal=t=>t.line+inflight+pending;
+const fmtLeft=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+
+function tapFx(e,amt){
+  const core=$('core'),r=core.getBoundingClientRect();
+  const x=(e&&e.clientX!=null?e.clientX:r.left+r.width/2)-r.left,y=(e&&e.clientY!=null?e.clientY:r.top+r.height/2)-r.top;
+  const f=document.createElement('div');f.className='fx';f.textContent='+'+fmtZ(bdToZex(amt))+' $ZEX';
+  f.style.left=(x-30)+'px';f.style.top=(y-20)+'px';core.appendChild(f);setTimeout(()=>f.remove(),800);
+  try{if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred('light')}catch(er){}
+}
+let tapRaf=0;
+function scheduleTapRender(){if(tapRaf)return;tapRaf=requestAnimationFrame(()=>{tapRaf=0;showBalance();renderTap()})}
+function flagBot(){strikes++;tapTimes=[];tapLockUntil=Date.now()+30000*Math.min(strikes,10);showToast('Suspicious tapping detected. Taps paused.')}
+
+function onCoinTap(e){
+  if(e&&e.preventDefault)e.preventDefault();
+  if(!S||!S.isVerified){showVerify();return}
+  if(SECURITY_ENABLED&&e&&e.isTrusted===false){flagBot();return}
+  if(Date.now()<tapLockUntil){showToast('Taps paused. Try again in '+Math.ceil((tapLockUntil-Date.now())/1000)+'s');return}
+  const t=tapInfo();
+  if(t.done>=t.max){showToast('Daily limit reached. Come back tomorrow!');return}
+  const left=t.next-srvNow();
+  if(left>0){showToast('Next line in '+fmtLeft(left));return}
+  if(lineTotal(t)>=t.target)return;
+  const now=performance.now();
+  tapTimes.push(now);if(tapTimes.length>30)tapTimes.shift();
+  if(tapTimes.filter(x=>now-x<1000).length>MAX_TPS){tapTimes.pop();showToast('Too fast! Please tap slower.');return}
+  if(SECURITY_ENABLED&&tapTimes.length>=20){
+    const iv=[];for(let i=1;i<tapTimes.length;i++)iv.push(tapTimes[i]-tapTimes[i-1]);
+    const m=iv.reduce((a,b)=>a+b,0)/iv.length,sd=Math.sqrt(iv.reduce((a,b)=>a+(b-m)*(b-m),0)/iv.length);
+    if(m<200&&sd<4){flagBot();return}
+  }
+  pending++;tapFx(e,t.per);scheduleTapRender();
+  clearTimeout(flushT);
+  if(pending>=FLUSH_EVERY||lineTotal(t)>=t.target)flushTaps();else flushT=setTimeout(flushTaps,800);
+}
+async function flushTaps(){
+  clearTimeout(flushT);
+  if(tapBusy||pending<=0)return;
+  tapBusy=true;const n=pending;inflight=n;pending=0;const d0=tapInfo().done;
+  const r=await api('/api/tap',{taps:n});
+  inflight=0;tapBusy=false;
+  if(!r.ok){showToast(r.error||'Error');
+    if(r.data)setState(r.data);else{const m=await api('/api/me');if(m.ok)setState(m.data);else{showBalance();renderTap()}}return}
+  setState(r.data);
+  if(tapInfo().done>d0)showToast('Line completed! +'+fmtZ(bdToZex(rwBD('round')))+' $ZEX earned');
+  if(pending>0){const t=tapInfo();if(pending>=FLUSH_EVERY||lineTotal(t)>=t.target)flushTaps();else flushT=setTimeout(flushTaps,800)}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushTaps()});
+
+function renderTap(){
+  if(!S)return;
+  const t=tapInfo(),core=$('core'),left=t.next-srvNow();
+  const full=t.done>=t.max,cool=!full&&left>0,lt=(full||cool)?0:lineTotal(t);
+  const ez=bdToZex((t.done*t.target+lt)*t.per),maxZ=bdToZex(t.max*t.target*t.per);
+  $('today').innerText='+'+fmtZ(ez)+' $ZEX today';
+  $('tap-per').innerText='+'+fmtZ(bdToZex(t.per))+' $ZEX / tap';
+  $('db-text').innerText=fmtZ(ez)+' / '+fmtZ(maxZ)+' $ZEX';
+  $('db-bar').style.width=Math.min(100,(t.done*t.target+lt)/(t.max*t.target)*100)+'%';
+  const filled=(full||cool)?t.target:Math.min(t.target,lt);
+  $('tl-bar').style.width=(filled/t.target*100)+'%';
+  const rd=$('rounds').children;
+  for(let i=0;i<rd.length;i++)rd[i].className=i<t.done?'f':(i===t.done&&!full?'cur':'');
+  if(full){core.classList.add('locked');$('tl-title').innerText='DAILY LIMIT REACHED';$('tl-count').innerText=t.max+' / '+t.max;
+    $('tl-sub').innerText='You earned the full '+fmtZ(maxZ)+' $ZEX today. Come back tomorrow!';}
+  else if(cool){core.classList.add('locked');$('tl-title').innerText='NEXT LINE IN';$('tl-count').innerText=fmtLeft(left);
+    $('tl-sub').innerText='Line completed ✓ New line is coming soon';}
+  else{core.classList.remove('locked');$('tl-title').innerText='TAP LINE';$('tl-count').innerText=lt+' / '+t.target;
+    $('tl-sub').innerText='Line '+(t.done+1)+' of '+t.max+' • every tap earns $ZEX';}
+}
+$('tap-coin').addEventListener('pointerdown',onCoinTap);
+setInterval(()=>{if(!document.hidden)renderTap()},1000);
+
+// ================= TASKS =================
+const TASK_BTN={tg2:'task-tg2-btn',tg3:'task-tg3-btn',yt1:'task-yt1-btn',yt2:'task-yt2-btn'};
+function updateTaskButtons(){
+  Object.keys(TASK_BTN).forEach(id=>{
+    const b=$(TASK_BTN[id]);const pend=S&&S.proof?S.proof.task:null;let text,cls='btn sm';
+    if(S&&S.tasks&&S.tasks[id]){text='Claimed ✓';cls+=' done'}
+    else if(id==='tg2'||id==='tg3'){text=taskState[id]==='CHECK'?'Check':'Start';if(taskState[id]!=='CHECK')cls+=' ghost'}
+    else if(pend===id){text='Claim'}
+    else if(pend){text='Locked';cls+=' done'}
+    else if(taskState[id]==='OPEN'){text='Submit'}
+    else{text='Open';cls+=' ghost'}
+    b.innerText=text;b.className=cls;
+  });
+}
+async function handleTask(id,link){
+  if(!S||!S.isVerified){showVerify();return}
+  if(S.tasks[id]||busy)return;
+  if(taskState[id]!=='CHECK'){openLink(link);taskState[id]='CHECK';updateTaskButtons();return}
+  busy=true;await showRewardedAd();
+  const r=await api('/api/task',{taskId:id});busy=false;
+  if(!r.ok){showToast(r.error||'Error');return}
+  setState(r.data);showToast('+'+rwZtxt('task')+' claimed!');
+}
+async function handleYT(id,link){
+  if(!S||!S.isVerified){showVerify();return}
+  if(S.tasks[id]||busy)return;
+  const pend=S.proof?S.proof.task:null;
+  if(pend&&pend!==id){showToast('Please claim your pending reward first.');return}
+  if(pend===id){
+    busy=true;await showRewardedAd();const r=await api('/api/yt/claim',{taskId:id});busy=false;
+    if(!r.ok){showToast(r.error||'Error');if(r.data)setState(r.data);return}
+    taskState[id]=null;setState(r.data);showToast('+'+rwZtxt('task')+' claimed!');return;
+  }
+  if(taskState[id]!=='OPEN'){openLink(link);taskState[id]='OPEN';updateTaskButtons();return}
+  busy=true;const r=await api('/api/yt/submit',{taskId:id});busy=false;
+  if(!r.ok){showToast(r.error||'Error');if(r.data)setState(r.data);return}
+  taskState[id]=null;setState(r.data);showToast('Submitted! Now tap Claim.');
+}
+
+// ================= WATCH ADS (unlimited, no daily cap) =================
+let adBusy=false,adBusyLabel='',adTok=null,adTokAt=0,adIdx=-1,adCount=0;
+const AD_TOKEN_LOCAL_TTL=9*60*1000,AD_BATCH=4;
+const adRewardBD=()=>(S&&S.ads&&Number(S.ads.reward))||BD.ad;
+const adWatched=()=>(S&&S.ads&&Number(S.ads.watched))||0;
+function addAdCards(n){
+  const box=$('ad-list');let h='';
+  for(let k=0;k<n;k++){const i=adCount++;
+    h+='<div class="ad-card"><div class="ic ad"><i class="fa-solid fa-clapperboard"></i></div><div class="im"><b id="adt-'+i+'">Watch Ad</b>'+
+      '<span class="pill" id="adr-'+i+'">+0 $ZEX</span><small id="adh-'+i+'"></small></div>'+
+      '<button class="ad-btn" id="adb-'+i+'" onclick="watchAd('+i+')">Open</button></div>';}
+  box.insertAdjacentHTML('beforeend',h);
+}
+function adFill(){
+  if(!$('tab-ads').classList.contains('on'))return;
+  let g=0;while(g++<10&&(innerHeight+scrollY)>=(document.documentElement.scrollHeight-700))addAdCards(AD_BATCH);
+  renderAdBtn();
+}
+window.addEventListener('scroll',adFill,{passive:true});
+function renderAdBtn(){
+  if(adCount===0)addAdCards(AD_BATCH+2);
+  const w=adWatched(),rz=bdToZex(adRewardBD());
+  $('ad-total').innerText=num(w,0);
+  $('ad-today').innerText=(S&&S.ads&&S.ads.today!=null)?num(S.ads.today,0):'—';
+  const ez=(S&&S.ads&&S.ads.earnedZex!=null)?+S.ads.earnedZex:w*rz;
+  $('ad-earned').innerText=fmtZ(ez)+' $ZEX';
+  if(adTok&&Date.now()-adTokAt>AD_TOKEN_LOCAL_TTL&&!adBusy){adTok=null;adIdx=-1}
+  for(let i=0;i<adCount;i++){
+    const b=$('adb-'+i);if(!b)continue;
+    $('adt-'+i).innerText='Watch Ad #'+(w+i+1);
+    $('adr-'+i).innerText='+'+fmtZ(rz)+' $ZEX';
+    let text,cls='ad-btn',dis=false,hint;
+    if(adBusy){if(i===adIdx){text=adBusyLabel;dis=true;cls+=' off';hint='Please wait...'}else{text='Locked';dis=true;cls+=' off';hint='Finish the current ad first.'}}
+    else if(adTok){if(i===adIdx){text='Claim';cls+=' claim';hint='Ad watched ✓ Tap Claim to get your reward!'}else{text='Locked';dis=true;cls+=' off';hint='Claim your watched ad first.'}}
+    else{text='Open ›';hint='Watch the full ad (15s) & come back to claim.'}
+    if(b.innerText!==text)b.innerText=text;if(b.className!==cls)b.className=cls;b.disabled=dis;
+    const h=$('adh-'+i);if(h.innerText!==hint)h.innerText=hint;
+  }
+}
+setInterval(()=>{if($('tab-ads').classList.contains('on')&&!document.hidden)renderAdBtn()},1000);
+async function watchAd(i){
+  i=Number(i)||0;
+  if(!S||!S.isVerified){showVerify();return}
+  if(adBusy||busy)return;
+  if(adTok&&i!==adIdx)return;
+  adBusy=true;adIdx=i;
+  try{
+    if(adTok){
+      adBusyLabel='Claiming...';renderAdBtn();
+      const cl=await api('/api/ad/claim',{token:adTok});
+      if(!cl.ok){const msg=cl.error||'Error';showToast(msg);if(/expired|invalid|full ad|too early/i.test(msg))adTok=null;return}
+      adTok=null;setState(cl.data);
+      const z=cl.rewardZex!=null?+cl.rewardZex:bdToZex(cl.reward||adRewardBD());
+      showToast('+'+fmtZ(z)+' $ZEX claimed!');return;
+    }
+    const sdk=ADS_ENABLED&&typeof show_12348157==='function';
+    if(ADS_ENABLED&&!sdk&&!PREVIEW){showToast('Ad not available. Try again later.');return}
+    adBusyLabel='Loading...';renderAdBtn();
+    const st=await api('/api/ad/start',{});
+    if(!st.ok){showToast(st.error||'Error');return}
+    const t0=Date.now();let watched=false;
+    if(PREVIEW||!ADS_ENABLED){adBusyLabel='Watching...';renderAdBtn();showToast('Ad playing (15s)...');await sleep(AD_MIN_WATCH);watched=true}
+    else{try{await show_12348157();watched=true}catch(e){watched=false}}
+    if(!watched){showToast('Ad was not completed. Please try again.');return}
+    if(Date.now()-t0<AD_MIN_WATCH-500){showToast('Please watch the full ad (15s) to earn your reward.');return}
+    adTok=st.token;adTokAt=Date.now();showToast('Ad watched! Now tap Claim.');
+  }finally{adBusy=false;if(!adTok)adIdx=-1;renderAdBtn()}
+}
+
+// ================= REFERRALS =================
+function copyRefLink(){const i=$('ref-link');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){}showToast('Referral link copied!')}
+function shareRefLink(){openLink('https://t.me/share/url?url='+encodeURIComponent($('ref-link').value)+'&text='+encodeURIComponent('Earn free crypto every day with $ZEX COIN! 🚀'))}
+function renderReferrals(){
+  const list=((S&&S.referrals)||[]).filter(r=>r&&r.id);
+  const bz=r=>r.bonusZex!=null?+r.bonusZex:bdToZex(r.bonus);
+  const total=list.reduce((t,r)=>t+bz(r),0);
+  $('ref-total').innerText=list.length+(list.length===1?' Friend':' Friends');
+  $('ref-bonus').innerText=fmtZ(total)+' $ZEX';
+  const box=$('ref-list');
+  if(!list.length){box.innerHTML='<div class="list-empty">No referrals yet. Share your link to start earning!</div>';return}
+  box.innerHTML=list.map(r=>'<div class="tx"><div class="ic" style="color:var(--teal)"><i class="fa-solid fa-user-check"></i></div><div class="tm"><b>'+
+    String(r.id).replace(/[^0-9]/g,'')+'</b><small>Joined '+fmtDate(r.date)+'</small></div><div class="ta in">+'+fmtZ(bz(r))+' $ZEX<br><span class="st ok">Completed</span></div></div>').join('');
+}
+
+// ================= CONVERT =================
+let cvCoin='usdt',cvBusy=false;
+function coinChips(id,fn){$(id).innerHTML=WD_COINS.map(c=>'<button class="cbtn" data-c="'+c+'" onclick="'+fn+'(\''+c+'\')">'+cicHTML(c)+COINS[c].sym+'</button>').join('')}
+function selCv(c){cvCoin=c;renderConvert()}
+function cvMax(){$('cv-amt').value=String(floorDp(balances().zex,2));renderConvert()}
+function renderConvert(){
+  document.querySelectorAll('#cv-coins .cbtn').forEach(b=>b.classList.toggle('on',b.dataset.c===cvCoin));
+  const ok=pxOk(),co=COINS[cvCoin],bz=S?balances().zex:0,z=parseFloat($('cv-amt').value)||0;
+  $('cv-avail').innerText=fmtZ(bz)+' $ZEX';
+  const est=ok&&z>0?z*PX.babydoge/PX[cvCoin]:0;
+  $('cv-recv').innerText=num(est,Math.max(co.dp,cvCoin==='babydoge'?0:2))+' '+co.sym;
+  $('cv-usd').innerText='≈ '+(ok?usd(z*PX.babydoge):'—');
+  const btn=$('cv-btn');
+  btn.disabled=cvBusy||!canMulti()||!ok||!(z>0)||z>bz+1e-9;
+  btn.innerHTML=cvBusy?'Converting...':!canMulti()?'Server update required':!ok?'Waiting for live price':z>bz+1e-9?'Insufficient $ZEX':'<i class="fa-solid fa-right-left"></i> Convert to '+co.sym;
+}
+async function doConvert(){
+  if(!S||!S.isVerified){showVerify();return}
+  if(!canMulti()){showToast('Server update required for conversion.');return}
+  if(!pxOk()){showToast('Live price unavailable. Please wait.');return}
+  const z=floorDp(parseFloat($('cv-amt').value)||0,2),c=cvCoin;
+  if(!(z>0)){showToast('Enter $ZEX amount');return}
+  if(z>balances().zex+1e-9){showToast('Insufficient $ZEX balance');return}
+  const quote={zex:PX.babydoge,coin:PX[c],at:PX.at},est=z*quote.zex/quote.coin;
+  const yes=await confirmBox({title:'Confirm conversion',icon:'fa-right-left',ok:'Convert',rows:[
+    ['You pay',fmtZ(z)+' $ZEX'],['You receive (est.)',num(est,COINS[c].dp)+' '+COINS[c].sym,1]],
+    warn:'Final amount is calculated by the server at the live price when you confirm.'});
+  if(!yes)return;
+  cvBusy=true;renderConvert();
+  const r=await api('/api/convert',{coin:c,zex:z,quote});
+  cvBusy=false;
+  if(!r.ok){showToast(r.error||'Conversion failed');if(r.data)setState(r.data);else renderConvert();return}
+  setState(r.data);$('cv-amt').value='';renderConvert();
+  const got=r.result?r.result.amount:est;
+  showToast('Converted '+fmtZ(z)+' $ZEX → '+num(got,COINS[c].dp)+' '+COINS[c].sym);
+}
+
+// ================= WITHDRAW =================
+let wdCoin='usdt';
+const isAddr=a=>/^0x[a-fA-F0-9]{40}$/.test(a||'');
+function getAddr(){const m=($('wd-addr').value||'').trim();if(!m)return '';return isAddr(m)?m:'INVALID'}
+function selWd(c){wdCoin=c;$('wd-amt').value='';renderWithdraw()}
+function renderWithdraw(){
+  document.querySelectorAll('#wd-coins .cbtn').forEach(b=>b.classList.toggle('on',b.dataset.c===wdCoin));
+  const c=wdCoin,co=COINS[c],b=S?balances()[c]:0,mn=S?minWdFor(c):0;
+  $('wd-ic').innerHTML=cicHTML(c);
+  $('wd-bal').innerText=fmtC(b,c);$('wd-sym').innerText=co.sym;
+  $('wd-usd').innerText=pxOk()?'≈ '+usd(b*PX[c]):'';
+  $('wd-net').innerText='Network: '+co.net+' • Minimum '+(mn?fmtC(mn,c):'—')+' '+co.sym;
+  $('wd-amt').placeholder='Amount (min '+(mn?fmtC(mn,c):'—')+')';$('wd-tag').innerText=co.sym;
+  const a=getAddr(),btn=$('wd-btn');
+  btn.disabled=busy||!canMulti();
+  btn.innerHTML=!canMulti()?'Server update required':(a&&a!=='INVALID')?'<i class="fa-solid fa-arrow-up-from-bracket"></i> Withdraw '+co.sym:'Enter wallet address';
+}
+$('wd-addr').addEventListener('input',renderWithdraw);
+function setMaxWithdraw(){if(S)$('wd-amt').value=String(floorDp(balances()[wdCoin],COINS[wdCoin].dp))}
+async function requestWithdraw(){
+  if(!S||!S.isVerified){showVerify();return}
+  if(!canMulti()){showToast('Server update required for withdrawals.');return}
+  const c=wdCoin,co=COINS[c];
+  const mr=minRefs(),rc=refCount();
+  if(rc<mr){showToast('You need at least '+mr+' verified referrals to withdraw. You have '+rc+'.');return}
+  const ma=minAdsReq(),aw=adWatched();
+  if(aw<ma){showToast('Watch at least '+ma+' ads before withdraw. You watched '+aw+'.');return}
+  const addr=getAddr();
+  if(addr==='INVALID'){showToast('Invalid address. It must start with 0x and be 42 characters.');return}
+  if(!addr){showToast('Paste your wallet address.');return}
+  const amt=parseFloat($('wd-amt').value),mn=minWdFor(c);
+  if(!amt){showToast('Enter withdraw amount!');return}
+  if(!mn){showToast('Live price unavailable. Please wait.');return}
+  if(amt<mn){showToast('Minimum withdrawal is '+fmtC(mn,c)+' '+co.sym);return}
+  if(amt>balances()[c]+1e-9){showToast('Insufficient '+co.sym+' balance!');return}
+  if(busy)return;
+  const yes=await confirmBox({title:'Please carefully confirm your withdrawal',ok:'Confirm',no:'Re-enter',rows:[
+    ['Wallet address',addr],['Withdrawal amount',fmtC(amt,c)+' '+co.sym,1],['Network',co.net]],
+    warn:'⚠️ Wrong address or network means your funds are lost forever.'});
+  if(!yes){$('wd-addr').focus();return}
+  busy=true;renderWithdraw();
+  const r=await api('/api/withdraw',{coin:c,amount:amt,address:addr});
+  busy=false;
+  if(!r.ok){showToast(r.error||'Error');renderWithdraw();return}
+  setState(r.data);$('wd-amt').value='';showToast('Withdrawal request submitted!');
+}
+const stInfo=s=>{s=String(s||'PENDING').toUpperCase();
+  return(s==='PAID'||s==='APPROVED'||s==='COMPLETED')?['ok','Approved']:(s==='DECLINED'||s==='REJECTED')?['bad','Rejected']:['pend','Pending']};
+function renderWdHistory(){
+  const box=$('wd-list'),h=(S&&S.withdrawals)||[];
+  if(!h.length){box.innerHTML='<div class="list-empty">No withdrawal requests yet.</div>';return}
+  box.innerHTML=h.map(i=>{const c=COINS[i.coin]?i.coin:'babydoge',st=stInfo(i.status),a=String(i.address||'');
+    return '<div class="tx">'+cicHTML(c)+'<div class="tm"><b>'+fmtC(i.amount,c)+' '+COINS[c].sym+'</b><small>'+esc(a.slice(0,6)+'...'+a.slice(-4))+' • '+fmtDate(i.date)+
+      '</small></div><div class="ta"><span class="st '+st[0]+'">'+st[1]+'</span></div></div>'}).join('');
+}
+
+// ================= TRANSACTION HISTORY =================
+const TXT={tap:['Tap reward','fa-hand-pointer'],task:['Task reward','fa-list-check'],ad:['Watch ad reward','fa-circle-play'],
+  referral:['Referral reward','fa-user-plus'],bonus:['Joining bonus','fa-gift'],daily:['Daily bonus','fa-calendar-day'],checkin:['Daily check-in','fa-calendar-check'],
+  convert:['Conversion','fa-right-left'],withdraw:['Withdrawal','fa-arrow-up-from-bracket'],refund:['Withdrawal refund','fa-rotate-left'],admin:['Admin adjustment','fa-user-shield']};
+function renderTx(){
+  const box=$('tx-list');
+  let list=(S&&S.transactions)||null;
+  if(!list)list=((S&&S.withdrawals)||[]).map(w=>({type:'withdraw',coin:w.coin||'babydoge',amount:w.amount,dir:'out',date:w.date,status:w.status}));
+  if(!list.length){box.innerHTML='<div class="list-empty">No transactions yet.</div>';return}
+  box.innerHTML=list.slice(0,100).map(t=>{
+    const meta=TXT[t.type]||[t.type,'fa-circle'];let amt;
+    if(t.type==='convert'&&t.from&&t.to){const tc=COINS[t.to.coin]?t.to.coin:'usdt';
+      amt='<span class="out">-'+fmtZ(t.from.amount)+' $ZEX</span><br><span class="in">+'+num(t.to.amount,Math.max(COINS[tc].dp,2))+' '+COINS[tc].sym+'</span>'}
+    else{const c=COINS[t.coin]?t.coin:'zex';const out=t.dir==='out';
+      amt='<span class="'+(out?'out':'in')+'">'+(out?'-':'+')+fmtC(t.amount,c)+' '+COINS[c].sym+'</span>'+(t.status?'<br><span class="st '+stInfo(t.status)[0]+'">'+stInfo(t.status)[1]+'</span>':'')}
+    return '<div class="tx"><div class="ic"><i class="fa-solid '+meta[1]+'"></i></div><div class="tm"><b>'+esc(meta[0])+'</b><small>'+fmtDT(t.date)+'</small></div><div class="ta">'+amt+'</div></div>'}).join('');
+}
+
+// ================= NAVIGATION =================
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(e=>e.classList.remove('on'));
+  document.querySelectorAll('.nav a').forEach(e=>e.classList.remove('on'));
+  $('tab-'+t).classList.add('on');$('nav-'+t).classList.add('on');
+  scrollTo(0,0);
+  if(t==='team'||t==='wallet')refreshMe();
+  if(t==='convert')renderConvert();
+  if(t==='ads'){renderAdBtn();setTimeout(adFill,60);return}
+  autoAd();
+}
+function switchWalletSeg(k){
+  $('panel-wd').style.display=k==='wd'?'flex':'none';$('panel-hist').style.display=k==='hist'?'block':'none';
+  $('seg-wd').classList.toggle('on',k==='wd');$('seg-hist').classList.toggle('on',k==='hist');
+  if(k==='hist')renderTx();
+}
+async function refreshMe(){
+  if(!S||!S.isVerified||document.hidden||pending>0||inflight>0||tapBusy||busy||adBusy||cvBusy)return;
+  const r=await api('/api/me');if(r.ok)setState(r.data);
+}
+setInterval(()=>{if($('tab-team').classList.contains('on')||$('tab-wallet').classList.contains('on'))refreshMe()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMe()});
+
+// ================= SECURITY (DISABLED FOR DEVELOPMENT) =================
+// Production se pehle SECURITY_ENABLED = true karo. Server-side checks (initData HMAC,
+// balance validation, withdraw rules, ad token, duplicate-claim protection) server par hi rehte hain.
+function secureGate(){
+  const ID='Please open this app from the bot.';
+  if(!tg||!initData||!tgUser||!tgUser.id)return['Open from Telegram',ID,'TELEGRAM ONLY'];
+  if(tg.platform==='unknown')return['Open from Telegram',ID,'TELEGRAM ONLY'];
+  const ad=Number(tg.initDataUnsafe&&tg.initDataUnsafe.auth_date);
+  if(!ad||Date.now()/1000-ad>86400)return['Session expired','Please close this app and reopen it from the bot.','SESSION EXPIRED'];
+  return null;
+}
+if(SECURITY_ENABLED){
+  const inField=e=>e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName);
+  document.addEventListener('contextmenu',e=>{if(!inField(e))e.preventDefault()});
+  document.addEventListener('dragstart',e=>e.preventDefault());
+  document.addEventListener('keydown',e=>{const k=(e.key||'').toLowerCase();
+    if(e.key==='F12'||(e.ctrlKey&&(k==='u'||k==='s'))||(e.ctrlKey&&e.shiftKey&&'ijc'.indexOf(k)>-1))e.preventDefault()});
+}
+try{if(tg&&tg.disableVerticalSwipes)tg.disableVerticalSwipes()}catch(e){}
+// Icon font load na ho to khali dabbe (▯) chhupa do
+window.addEventListener('load',()=>setTimeout(()=>{try{
+  if(document.fonts&&!document.fonts.check('900 16px "Font Awesome 6 Free"'))document.body.classList.add('nofa');
+}catch(e){}},1500));
+
+// ================= START =================
+$('user-name').innerText=(tgUser&&tgUser.first_name)||'Free User';
+$('user-id').innerHTML='ID: '+userId+(PREVIEW?' • <span class="demo">DEMO</span>':'');
+$('ref-link').value='https://t.me/'+BOT_USERNAME+'?start='+userId;
+$('rounds').innerHTML='<b></b>'.repeat(ROUNDS_PER_DAY);
+buildAssets();coinChips('cv-coins','selCv');coinChips('wd-coins','selWd');
+
+async function startApp(){
+  if(SECURITY_ENABLED&&!PREVIEW){const g=secureGate();if(g){showLock(g[0],g[1],g[2]);return}}
+  await withTimeout(fetchPrices(),6000);
+  const r=await api('/api/me',null,5);
+  if(r.code==='MULTI_ACCOUNT'){showLock('Multiple account detected','This device is already linked to another account.','ACCESS DENIED');return}
+  if(r.banned){showLock('Account banned','Your account is banned.','BANNED');return}
+  if(!r.ok){showRetry(r.error||'Server error');return}
+  $('loader').style.display='none';
+  setState(r.data);
+  if(r.data.isVerified){hideVerify();switchTab('home')}else showVerify();
+}
+setInterval(fetchPrices,PRICE_REFRESH);
+startApp();
+</script>
+</body>
+</html>
