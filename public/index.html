@@ -435,7 +435,8 @@ const PRICE_REFRESH=30000,PRICE_MAX_AGE=15*60*1000;
 const CHECKIN_ZEX=[50000,75000,100000,125000,150000,200000,300000];
 // Sirf DEMO/preview ke liye (ALLOW_PREVIEW=false hone par kabhi use nahi hota)
 const DEMO_PX={shib:0.0000085,babydoge:0.00000000023,usdt:1};
-function dateKey(t){const x=new Date(t);return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate()}
+// FIX: server UTC use karta hai, isliye yahan bhi UTC (pehle local time tha)
+function dateKey(t){const x=new Date(t);return x.getUTCFullYear()+'-'+(x.getUTCMonth()+1)+'-'+x.getUTCDate()}
 
 const COINS={
   zex:{sym:'$ZEX',dp:2,bg:'linear-gradient(135deg,#f7b928,#ff8a00)',fg:'#2a1a00',t:'Z'},
@@ -607,7 +608,8 @@ async function api(path,body,retries=0){
       const text=await r.text();let data;
       try{data=JSON.parse(text)}catch(e){
         if(attempt<retries){await sleep(1500);continue}
-        return{ok:false,error:(r.status===404||r.status>=500)?'Server is starting, please try again in a minute':'Server is busy ('+r.status+'), please try again shortly'}}
+        // DEBUG: asli status + link + server ka jawab dikhata hai (masla pakadne ke liye)
+        return{ok:false,error:'HTTP '+r.status+' | '+location.origin+path+' | '+text.slice(0,80)}}
       if((r.status===500||r.status===503)&&attempt<retries){await sleep(1500);continue}
       if(!r.ok&&!data.error)data.error='Server error ('+r.status+')';
       // Security: multiple account / banned -> poori app lock
@@ -618,7 +620,7 @@ async function api(path,body,retries=0){
       return data;
     }catch(e){
       if(attempt<retries){await sleep(1500);continue}
-      return{ok:false,error:e.name==='AbortError'?'Server is waking up, please try again in 30 seconds':'Network error, please try again'};
+      return{ok:false,error:e.name==='AbortError'?'Server is waking up, please try again in 30 seconds':'Network error: '+(e&&e.message?e.message:'')};
     }finally{clearTimeout(timer)}
   }
 }
@@ -688,7 +690,7 @@ function showLock(title,msg,tag){
   $('bk-title').innerText=title;$('bk-msg').innerText=msg;$('bk-tag').innerText=tag||'ACCESS DENIED';$('blocked').style.display='flex';
 }
 function showRetry(msg){const l=$('loader');l.style.display='flex';
-  l.innerHTML='<p style="color:var(--red);max-width:300px">'+esc(msg)+'</p><button class="btn" style="width:auto;padding:13px 34px" onclick="location.reload()">Try again</button>'}
+  l.innerHTML='<p style="color:var(--red);max-width:300px;word-break:break-all">'+esc(msg)+'</p><button class="btn" style="width:auto;padding:13px 34px" onclick="location.reload()">Try again</button>'}
 
 // ================= BALANCES / REWARDS =================
 function buildAssets(){
