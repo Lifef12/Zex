@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script src='//libtl.com/sdk.js' data-zone='12420797' data-sdk='show_12420797'></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>$ZEX COIN - Earn Crypto</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -203,6 +204,14 @@ input{user-select:text}
 .ch b{flex:1;font-size:14px}
 .ch i.fa-chevron-right{color:var(--mu)}
 @media (prefers-reduced-motion:reduce){.core{animation:none}}
+
+/* neon glass bottom menu */
+.nav>div{gap:4px;padding:7px;border-radius:26px;background:linear-gradient(160deg,rgba(150,90,255,.28),rgba(30,14,64,.92) 55%);border:1px solid rgba(180,130,255,.55);box-shadow:0 0 22px rgba(139,60,255,.55),0 14px 30px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.22)}
+.nav a,.nav a.ads{color:#d9c8ff;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(139,92,246,.1));border:1px solid rgba(190,150,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 0 rgba(40,10,90,.9);transition:transform .12s,box-shadow .12s}
+.nav a:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 rgba(40,10,90,.9)}
+.nav a.on,.nav a.ads.on{color:#fff;background:linear-gradient(180deg,#a66bff,#5b21c9);border-color:#cfaaff;box-shadow:0 0 14px #8b3cff,inset 0 1px 0 rgba(255,255,255,.45),0 3px 0 #2e0f73}
+.nav a#nav-earn{color:#3a2400;background:linear-gradient(180deg,#ffe58a,#f7b928 50%,#d98a00);border-color:#fff0b0;box-shadow:0 0 12px rgba(247,185,40,.7),inset 0 1px 0 rgba(255,255,255,.7),0 3px 0 #8a5600;transform:translateY(-6px)}
+.nav a#nav-earn.on{box-shadow:0 0 24px #ffc933,inset 0 1px 0 rgba(255,255,255,.8),0 3px 0 #8a5600;transform:translateY(-9px)}
 </style>
 </head>
 <body>
@@ -217,7 +226,7 @@ input{user-select:text}
   <div class="m-btns"><button class="btn ghost" id="m-no">Cancel</button><button class="btn" id="m-ok">Confirm</button></div>
 </div></div>
 
-<div id="loader"><div class="spin"></div><p>Loading $ZEX COIN...</p></div>
+<div id="loader"><img src="https://i.ibb.co/whjQ0gJD/fac6bac3b62dc35e34d472d19e09f642.jpg" referrerpolicy="no-referrer" alt="ZEX" style="width:104px;height:104px;border-radius:50%;object-fit:cover;box-shadow:0 0 32px rgba(247,185,40,.45)" onerror="this.remove()"><div class="spin"></div><p>Loading $ZEX COIN...</p></div>
 
 <div id="blocked"><div class="bk-box"><div class="bk-ic">⛔</div><h2 id="bk-title">Access denied</h2><p id="bk-msg"></p><span id="bk-tag">ACCESS DENIED</span></div></div>
 
@@ -282,17 +291,14 @@ input{user-select:text}
       <p class="sub">Complete social tasks and earn <b class="rw-task-n">—</b> each.</p>
       <div class="card" style="padding:4px 16px">
         <div class="item"><div class="ic tg"><i class="fa-brands fa-telegram"></i></div>
-          <div class="im"><b>Join Telegram</b><span class="pill rw-task-p">—</span></div>
-          <button class="btn sm" id="task-tg2-btn" onclick="handleTask('tg2','https://t.me/paymentchanneluta')">Start</button></div>
-        <div class="item"><div class="ic tg"><i class="fa-brands fa-telegram"></i></div>
-          <div class="im"><b>Join Free Apps Airdrops</b><span class="pill rw-task-p">—</span></div>
-          <button class="btn sm" id="task-tg3-btn" onclick="handleTask('tg3','https://t.me/freeappsairdrops')">Start</button></div>
+          <div class="im"><b>Join Telegram Channel</b><span class="pill rw-task-p">—</span></div>
+          <button class="btn sm" id="task-tg2-btn" onclick="handleTask('tg2','https://t.me/cryptotech16')">Start</button></div>
         <div class="item"><div class="ic yt"><i class="fa-brands fa-youtube"></i></div>
           <div class="im"><b>YouTube 1</b><span class="pill rw-task-p">—</span><small>Subscribe, submit your task &amp; claim your reward!</small></div>
-          <button class="btn sm" id="task-yt1-btn" onclick="handleYT('yt1','https://youtube.com/@cryptotech2.1?si=Se0lLUv35lh1wVTn')">Open</button></div>
+          <button class="btn sm" id="task-yt1-btn" onclick="handleYT('yt1','https://youtube.com/@noor-e-eman-j4x?si=rlC5wBmTxiLhOliP')">Open</button></div>
         <div class="item"><div class="ic yt"><i class="fa-brands fa-youtube"></i></div>
           <div class="im"><b>YouTube 2</b><span class="pill rw-task-p">—</span><small>Subscribe, submit your task &amp; claim your reward!</small></div>
-          <button class="btn sm" id="task-yt2-btn" onclick="handleYT('yt2','https://youtube.com/@noor-e-eman-j4x?si=c2J3wV8q8aTyg1GF')">Open</button></div>
+          <button class="btn sm" id="task-yt2-btn" onclick="handleYT('yt2','https://youtube.com/@freecryptoearn6?si=zi_I4O5Fx7BjbMGy')">Open</button></div>
       </div>
     </div>
 
@@ -381,15 +387,25 @@ input{user-select:text}
 </div></nav>
 
 <script>
-/* ================= ADS (Monetag REMOVED for now) =================
-   Baad mein Monetag add karna ho to:
-   1) <head> mein Monetag SDK script tag wapas lagao
-   2) ADS_ENABLED = true karo
-   3) Neeche showRewardedAd / autoAd me original Monetag code wapas daalo
-   ADS_ENABLED=false hone par Watch Ads tab me 15s ka placeholder timer chalta hai. */
-const ADS_ENABLED=false;
-function showRewardedAd(){return Promise.resolve(true)}
-function autoAd(){}
+/* ================= ADS (Monetag zone 12420797) ================= */
+const ADS_ENABLED=true;
+// Auto ad: tab click ya claim ke 10-20 second baad 1 ad. Us ke baad 60 second tak koi auto ad nahi.
+const AUTO_MIN=10000,AUTO_MAX=20000,AUTO_GAP=60000;
+let autoT=null,lastAdAt=0,adShowing=false;
+function autoAd(){
+  if(autoT||!ADS_ENABLED||PREVIEW)return;
+  const delay=Math.max(AUTO_MIN+Math.random()*(AUTO_MAX-AUTO_MIN),lastAdAt+AUTO_GAP-Date.now());
+  autoT=setTimeout(async()=>{
+    autoT=null;
+    const typing=/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'');
+    if(typeof show_12420797!=='function'||document.hidden||BLOCKED||!S||!S.isVerified||adShowing||adBusy||busy||typing||$('modal').classList.contains('show'))return;
+    adShowing=true;
+    try{await show_12420797()}catch(e){}
+    adShowing=false;lastAdAt=Date.now();
+  },delay);
+}
+// Claim ke waqt call hota hai: claim foran hota hai, ad 10-20 second baad aata hai
+function showRewardedAd(){autoAd();return Promise.resolve(true)}
 </script>
 <script>
 /* =====================================================================
@@ -845,7 +861,7 @@ $('tap-coin').addEventListener('pointerdown',onCoinTap);
 setInterval(()=>{if(!document.hidden)renderTap()},1000);
 
 // ================= TASKS =================
-const TASK_BTN={tg2:'task-tg2-btn',tg3:'task-tg3-btn',yt1:'task-yt1-btn',yt2:'task-yt2-btn'};
+const TASK_BTN={tg2:'task-tg2-btn',yt1:'task-yt1-btn',yt2:'task-yt2-btn'};
 function updateTaskButtons(){
   Object.keys(TASK_BTN).forEach(id=>{
     const b=$(TASK_BTN[id]);const pend=S&&S.proof?S.proof.task:null;let text,cls='btn sm';
@@ -927,6 +943,7 @@ async function watchAd(i){
   i=Number(i)||0;
   if(!S||!S.isVerified){showVerify();return}
   if(adBusy||busy)return;
+  if(adShowing){showToast('Please close the current ad first.');return}
   if(adTok&&i!==adIdx)return;
   adBusy=true;adIdx=i;
   try{
@@ -934,18 +951,21 @@ async function watchAd(i){
       adBusyLabel='Claiming...';renderAdBtn();
       const cl=await api('/api/ad/claim',{token:adTok});
       if(!cl.ok){const msg=cl.error||'Error';showToast(msg);if(/expired|invalid|full ad|too early/i.test(msg))adTok=null;return}
-      adTok=null;setState(cl.data);
+      adTok=null;setState(cl.data);autoAd();
       const z=cl.rewardZex!=null?+cl.rewardZex:bdToZex(cl.reward||adRewardBD());
       showToast('+'+fmtZ(z)+' $ZEX claimed!');return;
     }
-    const sdk=ADS_ENABLED&&typeof show_12348157==='function';
+    const sdk=ADS_ENABLED&&typeof show_12420797==='function';
     if(ADS_ENABLED&&!sdk&&!PREVIEW){showToast('Ad not available. Try again later.');return}
     adBusyLabel='Loading...';renderAdBtn();
     const st=await api('/api/ad/start',{});
     if(!st.ok){showToast(st.error||'Error');return}
-    const t0=Date.now();let watched=false;
+    let t0=Date.now(),watched=false;
     if(PREVIEW||!ADS_ENABLED){adBusyLabel='Watching...';renderAdBtn();showToast('Ad playing (15s)...');await sleep(AD_MIN_WATCH);watched=true}
-    else{try{await show_12348157();watched=true}catch(e){watched=false}}
+    else{clearTimeout(autoT);autoT=null;adShowing=true;
+      try{await withTimeout(show_12420797({type:'preload'}),8000)}catch(e){}
+      t0=Date.now();try{await show_12420797();watched=true}catch(e){watched=false}
+      adShowing=false;lastAdAt=Date.now()}
     if(!watched){showToast('Ad was not completed. Please try again.');return}
     if(Date.now()-t0<AD_MIN_WATCH-500){showToast('Please watch the full ad (15s) to earn your reward.');return}
     adTok=st.token;adTokAt=Date.now();showToast('Ad watched! Now tap Claim.');
@@ -1169,7 +1189,7 @@ startApp();
   const LINKS=[
     {t:'Join Official Updates Channel',u:'https://t.me/updatechanneluta',c:'tg',i:'fa-brands fa-telegram'},
     {t:'Subscribe YouTube',u:'https://youtube.com/@cryptotech2.1?si=ykaIlZCn94uIbQID',c:'yt',i:'fa-brands fa-youtube'},
-    {t:'Join Free Apps Airdrops',u:'https://t.me/freeappsairdrops',c:'tg',i:'fa-brands fa-telegram'}
+    {t:'Join Payments Channel',u:'https://t.me/freeappsairdrops',c:'tg',i:'fa-brands fa-telegram'}
   ];
   const card=document.querySelector('#verify .v-card');
   const btn=document.getElementById('verify-btn');
