@@ -1,0 +1,17 @@
+{
+  "name": "zex-airdrop-bot",
+  "version": "1.0.0",
+  "description": "ZEX Free $ZEX Mining - Telegram Mini App backend (@ZEX_AIRDROP_Tg_Bot)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "mongoose": "^7.5.0"
+  },
+  "engines": {
+    "node": "20.x"
+  }
+}
