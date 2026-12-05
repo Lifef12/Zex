@@ -457,7 +457,7 @@ const LOGO={
   babydoge:'https://i.ibb.co/RpCGh6rk/42dc2c7e01234bd74a170dd959a687b0.jpg'
 };
 
-const BD={dayMax:1000000,round:100000,task:5000000,ad:100000,ref:7000000,join:500000,minWithdraw:60000000};
+const BD={dayMax:1000000,round:100000,task:5000000,ad:1000000,ref:10000000,join:500000,minWithdraw:60000000};
 const MIN_REFS=4,MIN_ADS=4,AD_MIN_WATCH=15000;
 const TAP_TARGET=30,ROUNDS_PER_DAY=10,TAP_REWARD=BD.round/TAP_TARGET,ROUND_COOLDOWN=0,MAX_TPS=14,FLUSH_EVERY=10;
 const PRICE_REFRESH=30000,PRICE_MAX_AGE=15*60*1000;
@@ -777,7 +777,7 @@ function renderRewards(){
   set('rw-ref-lvl',rwZtxt('ref'));
   all('rw-task-n',rwZtxt('task'));all('rw-task-p','+'+rwZtxt('task'));
   all('rw-ref-n',rwZtxt('ref'));
-  all('rw-ad-n','+'+fmtZ(bdToZex(adRewardBD()))+' $CAT');
+  all('rw-ad-n','+'+short(bdToZex(adRewardBD()))+' $CAT');
 }
 
 // ================= VERIFICATION =================
@@ -934,12 +934,12 @@ function renderAdBtn(){
   $('ad-total').innerText=num(w,0);
   $('ad-today').innerText=(S&&S.ads&&S.ads.today!=null)?num(S.ads.today,0):'—';
   const ez=(S&&S.ads&&S.ads.earnedZex!=null)?+S.ads.earnedZex:w*rz;
-  $('ad-earned').innerText=fmtZ(ez)+' $CAT';
+  $('ad-earned').innerText=short(ez)+' $CAT';
   if(adTok&&Date.now()-adTokAt>AD_TOKEN_LOCAL_TTL&&!adBusy){adTok=null;adIdx=-1}
   for(let i=0;i<adCount;i++){
     const b=$('adb-'+i);if(!b)continue;
     $('adt-'+i).innerText='Watch Ad #'+(w+i+1);
-    $('adr-'+i).innerText='+'+fmtZ(rz)+' $CAT';
+    $('adr-'+i).innerText='+'+short(rz)+' $CAT';
     let text,cls='ad-btn',dis=false,hint;
     if(adBusy){if(i===adIdx){text=adBusyLabel;dis=true;cls+=' off';hint='Please wait...'}else{text='Locked';dis=true;cls+=' off';hint='Finish the current ad first.'}}
     else if(adTok){if(i===adIdx){text='Claim';cls+=' claim';hint='Ad watched ✓ Tap Claim to get your reward!'}else{text='Locked';dis=true;cls+=' off';hint='Claim your watched ad first.'}}
@@ -963,7 +963,7 @@ async function watchAd(i){
       if(!cl.ok){const msg=cl.error||'Error';showToast(msg);if(/expired|invalid|full ad|too early/i.test(msg))adTok=null;return}
       adTok=null;setState(cl.data);autoAd();
       const z=cl.rewardZex!=null?+cl.rewardZex:bdToZex(cl.reward||adRewardBD());
-      showToast('+'+fmtZ(z)+' $CAT claimed!');return;
+      showToast('+'+short(z)+' $CAT claimed!');return;
     }
     const sdk=ADS_ENABLED&&typeof show_12422604==='function';
     if(ADS_ENABLED&&!sdk&&!PREVIEW){showToast('Ad not available. Try again later.');return}
@@ -990,11 +990,11 @@ function renderReferrals(){
   const bz=r=>r.bonusZex!=null?+r.bonusZex:bdToZex(r.bonus);
   const total=list.reduce((t,r)=>t+bz(r),0);
   $('ref-total').innerText=list.length+(list.length===1?' Friend':' Friends');
-  $('ref-bonus').innerText=fmtZ(total)+' $CAT';
+  $('ref-bonus').innerText=short(total)+' $CAT';
   const box=$('ref-list');
   if(!list.length){box.innerHTML='<div class="list-empty">No referrals yet. Share your link to start earning!</div>';return}
   box.innerHTML=list.map(r=>'<div class="tx"><div class="ic" style="color:var(--teal)"><i class="fa-solid fa-user-check"></i></div><div class="tm"><b>'+
-    String(r.id).replace(/[^0-9]/g,'')+'</b><small>Joined '+fmtDate(r.date)+'</small></div><div class="ta in">+'+fmtZ(bz(r))+' $CAT<br><span class="st ok">Completed</span></div></div>').join('');
+    String(r.id).replace(/[^0-9]/g,'')+'</b><small>Joined '+fmtDate(r.date)+'</small></div><div class="ta in">+'+short(bz(r))+' $CAT<br><span class="st ok">Completed</span></div></div>').join('');
 }
 
 // ================= CONVERT =================
