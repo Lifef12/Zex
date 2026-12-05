@@ -67,6 +67,10 @@ const AD_MIN_WATCH_MS = 15 * 1000;     // Open ke baad itna time guzarna lazmi
 const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
 const MIN_REFS = 4;                    // withdraw ke liye kam az kam itne VERIFIED referrals
 const MIN_ADS = 4;                     // withdraw ke liye kam az kam itne Watch-Ads
+const NEXT_MIN_REFS = 0;               // dusre aur aage ke withdraw: referral lazmi nahi
+const NEXT_MIN_ADS = 10;               // dusre aur aage ke withdraw: itne NAYE ads
+// pehla withdraw = jab tak koi pending/paid withdraw na ho (rejected count nahi hota)
+const wdNeed = first => (first ? { refs: MIN_REFS, ads: MIN_ADS } : { refs: NEXT_MIN_REFS, ads: NEXT_MIN_ADS });
 
 // ---------- TAP SYSTEM (frontend constants se match) ----------
 const TAP_TARGET = 30;
@@ -85,7 +89,7 @@ const VERIFY_CHANNELS = [CHANNEL_UPDATES, CHANNEL_PAYMENTS];
 
 // Withdraw posts is group me jayengi. Bot ko is group/channel me ADMIN banana zaroori hai.
 const PAYMENT_GROUP = { id: '@freeappsairdrops', url: 'https://t.me/freeappsairdrops' };
-const POST_ON_REQUEST = true;    // true = withdraw request karte hi group me post | false = sirf paid hone par
+const POST_ON_REQUEST = false;   // true = withdraw request karte hi group me post | false = sirf paid hone par
 
 const TG_TASKS = {
     tg2: { id: '@cryptotech16', name: 'Telegram Task Channel', url: 'https://t.me/cryptotech16' }
@@ -600,6 +604,7 @@ function publicUser(u, pending) {
         proof: pending ? { task: pending.task, status: 'ready' } : null,
         referrals: cleanReferrals(u.referrals),
         withdrawals: (Array.isArray(u.withdrawals) ? u.withdrawals : []).slice(0, 50)
+            .map(w => ({ id: w.id, coin: w.coin, amount: w.amount, address: w.address, status: w.status, date: w.date, tx: w.tx }))
     };
     if (pxFresh()) view.prices = { shib: PX.shib, babydoge: PX.babydoge, usdt: PX.usdt, at: PX.at };
     return view;
@@ -630,7 +635,43 @@ async function userView(u) {
     });
     paid.forEach((r, id) => { if (!seen.has(id)) list.push(r); });
     view.referrals = list;
+    const prog = await wdProgress(u);
+    view.wdProgress = { refs: prog.refs, ads: prog.ads };
+    const need = wdNeed(prog.first);
+    view.rules.minRefs = need.refs;
+    view.rules.minAds = need.ads;
     return view;
+}
+
+// ---------- WITHDRAW PROGRESS ----------
+// Pehla withdraw: 4 referrals + 4 ads. Us ke baad: sirf 10 NAYE ads (pichle withdraw wale ads count nahi hote).
+// Rejected withdraw count nahi hota, us ke referrals/ads user ko wapas mil jate hain.
+async function wdProgress(u) {
+    const [team, fresh] = await Promise.all([
+        User.find({ referredBy: u.id, isVerified: true }, { id: 1 }).lean(),
+        User.findOne({ id: u.id }, { withdrawals: 1, adsWatched: 1, referrals: 1 }).lean()
+    ]);
+    const done = (Array.isArray(fresh && fresh.withdrawals) ? fresh.withdrawals : [])
+        .filter(w => w && String(w.status).toUpperCase() !== 'DECLINED');
+    const refIds = team.map(t => String(t.id));
+    const totalAds = Number(fresh && fresh.adsWatched) || 0;
+    if (!done.length) return { first: true, refs: refIds.length, ads: totalAds, refIds, totalAds };
+
+    const last = done[0];   // sab se naya withdraw pehle hota hai
+    const lastAt = new Date(last.date).getTime() || 0;
+    const used = new Set();
+    done.forEach(w => (w.refIds || []).forEach(id => used.add(String(id))));
+    // Is update se pehle wale withdraw: us date tak ke referrals used maane jayenge
+    if (done.some(w => !w.refIds)) {
+        cleanReferrals(fresh.referrals).forEach(r => {
+            const t = new Date(r.date).getTime();
+            if (!t || t <= lastAt) used.add(r.id);
+        });
+    }
+    const ads = Number.isFinite(last.adsAt)
+        ? Math.max(0, totalAds - last.adsAt)
+        : await Tx.countDocuments({ userId: u.id, type: 'ad', date: { $gt: lastAt } });
+    return { first: false, refs: refIds.filter(id => !used.has(id)).length, ads, refIds, totalAds };
 }
 
 // ---------- USER STATS (admin ko withdraw request me dikhane ke liye) ----------
@@ -1043,11 +1084,10 @@ app.post('/api/withdraw', auth, wrap(async (req, res) => {
     if (!mn) return res.json({ ok: false, error: 'Live price unavailable. Please try again.' });
     if (!Number.isFinite(amt) || amt < mn) return res.json({ ok: false, error: `Minimum withdrawal is ${fmtC(mn, coin)} ${COINS[coin].sym}` });
 
-    const refCount = await User.countDocuments({ referredBy: u.id, isVerified: true });
-    if (refCount < MIN_REFS) return res.json({ ok: false, error: `You need at least ${MIN_REFS} verified referrals to withdraw. You have ${refCount}.` });
-
-    const adsDone = Number(u.adsWatched) || 0;
-    if (adsDone < MIN_ADS) return res.json({ ok: false, error: `Watch at least ${MIN_ADS} ads before withdraw. You watched ${adsDone}.` });
+    const prog = await wdProgress(u);
+    const need = wdNeed(prog.first);
+    if (prog.refs < need.refs) return res.json({ ok: false, error: `You need ${need.refs} verified referrals for your first withdrawal. You have ${prog.refs}.` });
+    if (prog.ads < need.ads) return res.json({ ok: false, error: `Watch ${need.ads} ${prog.first ? '' : 'new '}ads before this withdrawal. You watched ${prog.ads}.` });
 
     const guard = await telegramGuard(u);
     if (guard) return res.json({ ok: false, error: guard });
@@ -1067,7 +1107,7 @@ app.post('/api/withdraw', auth, wrap(async (req, res) => {
             { id: u.id, [f]: { $gte: amt } },
             {
                 $inc: { [f]: -amt },
-                $push: { withdrawals: { $each: [{ id: reqId, coin, amount: fromMicro(amt), address, status: 'PENDING', date: new Date().toISOString() }], $position: 0 } }
+                $push: { withdrawals: { $each: [{ id: reqId, coin, amount: fromMicro(amt), address, status: 'PENDING', date: new Date().toISOString(), refIds: prog.refIds, adsAt: prog.totalAds }], $position: 0 } }
             },
             { new: true }
         );
