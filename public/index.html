@@ -9,7 +9,7 @@
 <title>$CAT COIN - Earn Crypto</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800;900&display=swap">
 <style>
 :root{--bg:#070b14;--bg2:#0c1322;--card:#111a2e;--card2:#18223b;--line:rgba(255,255,255,.08);--tx:#eef2fb;--mu:#8a96b3;--gold:#f7b928;--gold2:#ffd76a;--teal:#1fd1a5;--red:#ff5c78;--blue:#4c8dff;--vio:#8b5cf6;--r:18px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -231,6 +231,111 @@ background:radial-gradient(520px 520px at 50% 38%,rgba(247,185,40,.22),transpare
 .nav a,.nav a.ads,.nav a#nav-earn{color:#d9c8ff;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(139,92,246,.1));border:1px solid rgba(190,150,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 0 rgba(40,10,90,.9);transform:none}
 .nav a.on,.nav a.ads.on,.nav a#nav-earn.on{color:#fff;background:linear-gradient(180deg,#a66bff,#5b21c9);border-color:#cfaaff;box-shadow:0 0 14px #8b3cff,inset 0 1px 0 rgba(255,255,255,.45),0 3px 0 #2e0f73;transform:none}
 .nav a:active{transform:translateY(3px)}
+</style>
+<style id="cat3d">
+/* ===== 3D "LUCKY CAT ARCADE" THEME ===== */
+:root{--bg:#06183a;--bg2:#08214a;--card:#10356e;--card2:#17468c;--line:rgba(150,214,255,.22);--tx:#f6fbff;--mu:#a9c6ee;--gold:#ffc62e;--gold2:#ffe27a;--teal:#3ff0c4;--red:#ff6b7d;--blue:#35c8ff;--vio:#35c8ff;--r:24px;
+--disp:'Baloo 2','Nunito',system-ui,sans-serif}
+body{font-family:'Nunito',system-ui,sans-serif;font-weight:600;background:linear-gradient(180deg,#0b2d66 0%,#06183a 55%,#030d22 100%) fixed}
+#wall{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.h1,.big,.wd-bal,.recv,.brand b,.tap-head b,.ck-head b,.team-big b,.sec-h b,.v-card h3,#zxs h2{font-family:var(--disp);font-weight:800;letter-spacing:0}
+.h1{font-size:28px;text-shadow:0 2px 0 #1565b8,0 4px 0 #0b3f7c,0 8px 14px rgba(0,0,0,.45)}
+.lbl{text-transform:none;letter-spacing:0;font-size:13px}
+
+/* thick 3D slabs */
+.card,.asset,.ad-card,.seg,.v-card,.m-box,.bk-box,.user{background:linear-gradient(165deg,#1b4d96 0%,#10356e 45%,#0c2a5a 100%);border:1px solid var(--line);
+box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -2px 0 rgba(0,0,0,.25),0 7px 0 #061a3d,0 16px 26px rgba(0,0,0,.42)}
+.card,.asset,.ad-card,.seg{margin-bottom:7px}
+.hero{background:linear-gradient(150deg,#2a7be0 0%,#1650a8 48%,#0c2f6c 100%);text-align:center;padding:22px 16px 18px;transform-style:preserve-3d;transition:transform .18s ease-out}
+.hero::after{background:radial-gradient(circle,rgba(255,226,122,.45),transparent 70%)}
+.hero .big{font-size:clamp(38px,12vw,52px);line-height:1.15;color:#fff;text-shadow:0 2px 0 #7fc6ff,0 4px 0 #1a5cb0,0 6px 0 #0b3a7a,0 12px 18px rgba(0,0,0,.45)}
+.big small{color:var(--gold2)}
+
+/* header */
+.brand-logo{border-radius:50%;box-shadow:0 0 0 2px #ffe27a,0 5px 0 2px #a86500,0 10px 18px rgba(0,0,0,.45)}
+.user{border-radius:16px}
+.chip,.pill{background:linear-gradient(180deg,#0a2552,#0e3170);box-shadow:inset 0 2px 4px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.18)}
+
+/* extruded buttons */
+.btn,.ad-btn,.max,.copy,.cbtn,.seg button{--edge:#a32d0c;position:relative;font-family:var(--disp);font-weight:800;border:0;border-radius:16px;transform:translateY(0);transition:transform .09s,box-shadow .09s,filter .15s;touch-action:manipulation;
+box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 6px rgba(0,0,0,.15),0 6px 0 var(--edge),0 11px 16px rgba(0,0,0,.35)}
+.btn{background:linear-gradient(180deg,#ff9a5c,#ff6a2e 55%,#ee4d14);color:#fff;font-size:15px;text-shadow:0 2px 0 rgba(120,30,0,.45);margin-bottom:6px}
+.btn.ghost{--edge:#0b4f86;background:linear-gradient(180deg,#6fdcff,#22aef0 55%,#1289d0);color:#fff;border:0;text-shadow:0 2px 0 rgba(0,45,90,.45);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 6px 0 var(--edge),0 11px 16px rgba(0,0,0,.35)}
+.btn.teal{--edge:#08755c;background:linear-gradient(180deg,#7dffdc,#25d9a8 55%,#10b58a);color:#022b21;text-shadow:none}
+.btn.done,.btn:disabled,.ad-btn.off{--edge:#071c40;background:linear-gradient(180deg,#32558c,#223f6e);color:#b7caea;text-shadow:none;border:0;opacity:1;box-shadow:inset 0 2px 0 rgba(255,255,255,.14),0 3px 0 var(--edge)}
+.ad-btn{--edge:#0b4f86;background:linear-gradient(180deg,#6fdcff,#1c9fe6);color:#fff;margin-bottom:6px}
+.ad-btn.claim{--edge:#a86500;background:linear-gradient(180deg,#ffec8f,#ffc62e 55%,#f0a500);color:#3d2500}
+.max,.copy{--edge:#071c40;border-radius:11px;background:linear-gradient(180deg,#2d67b8,#1c4a8e);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 0 var(--edge)}
+.btn:not(:disabled):active,.btn.press,.ad-btn:not(.off):active,.max:active,.copy:active,.cbtn:active{transform:translateY(5px) scale(.985);filter:brightness(1.08);box-shadow:inset 0 3px 8px rgba(0,0,0,.3),0 1px 0 var(--edge),0 3px 6px rgba(0,0,0,.3)}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.cbtn{--edge:#061a3d;background:linear-gradient(180deg,#1c4c94,#103268);color:var(--mu)}
+.cbtn.on{--edge:#a86500;background:linear-gradient(180deg,#3777cf,#1b4d96);color:#fff;box-shadow:inset 0 0 0 2px var(--gold),0 5px 0 var(--edge)}
+.coins{margin-bottom:18px}
+.seg{border-radius:20px;padding:6px 6px 10px}
+.seg button{--edge:transparent;box-shadow:none;border-radius:14px}
+.seg button.on{--edge:#a86500;background:linear-gradient(180deg,#ffec8f,#ffc62e);color:#3d2500;box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 4px 0 var(--edge)}
+
+/* hero element: the 3D gold coin */
+.core{width:min(66vw,250px);margin:22px auto 30px;perspective:700px}
+.core::after{content:"";position:absolute;left:8%;right:8%;bottom:-26px;height:22px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.65),transparent)}
+.coin{--rx:0deg;--ry:0deg;z-index:1;background:radial-gradient(circle at 32% 24%,#fff8cf,#ffd23f 42%,#c98300 100%);border:9px solid #ffcf3a;border-top-color:#fff0a8;border-bottom-color:#d28a00;
+transform:rotateX(var(--rx)) rotateY(var(--ry));transition:transform .12s;box-shadow:0 4px 0 #c07c00,0 8px 0 #a56700,0 12px 0 #875200,0 0 55px rgba(255,198,46,.55),inset 0 0 0 4px rgba(120,70,0,.4)}
+.coin:active{transform:rotateX(var(--rx)) rotateY(var(--ry)) translateY(9px) scale(.97);box-shadow:0 3px 0 #875200,0 0 70px rgba(255,226,122,.85),inset 0 0 0 4px rgba(120,70,0,.4)}
+.coin::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.55) 48%,transparent 58%) 200% 0/250% 100%;animation:shine 4.5s ease-in-out infinite}
+@keyframes shine{0%,55%{background-position:200% 0}100%{background-position:-80% 0}}
+.coin .lock{z-index:2}
+.fx{font-family:var(--disp);font-size:20px;text-shadow:0 2px 0 #8a5200,0 4px 10px rgba(0,0,0,.6)}
+
+/* progress, fields, lists */
+.bar{height:14px;background:#061a3d;box-shadow:inset 0 3px 5px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.2)}
+.bar i{border-radius:99px;background:linear-gradient(180deg,#a5ffe6,#25d9a8 60%,#10a07a)}
+.rounds b{height:9px;background:#061a3d;box-shadow:inset 0 2px 3px rgba(0,0,0,.6)}
+.field,.m-info,.ch{background:#071d44;box-shadow:inset 0 3px 8px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.16);border-radius:15px}
+.ic{border-radius:15px;background:linear-gradient(180deg,#2d6cc4,#17468c);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 4px 0 #071f47}
+.ic.ad{color:#fff}
+.ckd{background:linear-gradient(180deg,#1d4f99,#103268);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),0 4px 0 #061a3d}
+.ckd.done{background:linear-gradient(180deg,#157e70,#0d5650)}
+.ckd.now{background:linear-gradient(180deg,#4a74a8,#2a4a7c);box-shadow:inset 0 0 0 2px var(--gold),0 4px 0 #a86500,0 0 18px rgba(255,198,46,.55)}
+.ckd.d7{background:linear-gradient(135deg,#8a6a1c,#1b4d96)}
+#toast,#modal .m-box{border-color:var(--gold)}
+
+/* floating 3D dock */
+.nav>div{gap:5px;padding:7px 7px 11px;border-radius:24px;background:linear-gradient(180deg,#1d539f,#0b2858);border:1px solid var(--line);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 6px 0 #041432,0 16px 30px rgba(0,0,0,.6)}
+.nav a,.nav a.ads,.nav a#nav-earn{font-family:var(--disp);color:#cfe4ff;background:linear-gradient(180deg,#2a62b0,#17438a);border:0;border-radius:15px;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 4px 0 #061a3d;transform:none;transition:transform .1s,box-shadow .1s}
+.nav a.on,.nav a.ads.on,.nav a#nav-earn.on{color:#3d2500;background:linear-gradient(180deg,#ffec8f,#ffc62e 55%,#f0a500);border:0;box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 4px 0 #a86500,0 0 18px rgba(255,198,46,.6);transform:translateY(-5px)}
+.nav a:active,.nav a#nav-earn:active{transform:translateY(3px);box-shadow:0 1px 0 #061a3d}
+.app{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+.tab.on{animation:flip .32s ease-out}
+@keyframes flip{from{opacity:0;transform:perspective(900px) rotateX(-9deg) translateY(10px)}to{opacity:1;transform:none}}
+
+/* splash + lock screens */
+#loader{background:radial-gradient(520px 520px at 50% 38%,rgba(53,200,255,.35),transparent 65%),linear-gradient(180deg,#0b2d66,#030d22)}
+#loader h1{font-family:var(--disp);text-shadow:0 3px 0 #c07c00,0 6px 0 #875200,0 12px 22px rgba(0,0,0,.5)}
+#loader .zs-pill,#loader .zs-barw{border-color:#35c8ff;background:#071d44}
+#loader .zs-pill,#loader .zs-txt{color:#d4f1ff}
+#verify,#blocked,#zxs{background:linear-gradient(180deg,#0b2d66,#030d22)}
+
+/* click burst */
+.burst{position:fixed;z-index:9998;pointer-events:none;width:10px;height:10px;margin:-5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffc62e 60%,#c98300);animation:burst .55s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--x),var(--y)) rotateY(540deg) scale(.3);opacity:0}}
+@media (prefers-reduced-motion:reduce){.coin::after,.tab.on{animation:none}.burst{display:none}.hero{transition:none}}
+</style>
+<style id="cat3d-nav">
+/* ===== MENU: har button ka apna rang (3D round keys) ===== */
+.nav>div{gap:4px;padding:9px 6px 10px;border-radius:28px}
+.nav a,.nav a.ads,.nav a#nav-earn,.nav a.on,.nav a.ads.on,.nav a#nav-earn.on{background:none;box-shadow:none;border:0;padding:0;gap:9px;transform:none;color:#cfe4ff;font-size:10.5px}
+.nav a svg{width:min(44px,11.5vw);height:min(44px,11.5vw);padding:min(11px,2.8vw);border-radius:15px;stroke:#fff;stroke-width:2.3;
+background:linear-gradient(180deg,var(--a),var(--b));box-shadow:inset 0 2px 0 rgba(255,255,255,.5),inset 0 -3px 6px rgba(0,0,0,.15),0 5px 0 var(--e),0 9px 12px rgba(0,0,0,.4);transition:transform .1s,box-shadow .1s}
+#nav-home{--a:#5ec8ff;--b:#1677e0;--e:#0b4a93}
+#nav-earn{--a:#ffd24d;--b:#f08c00;--e:#9a5500}
+#nav-ads{--a:#ff7a90;--b:#e3264f;--e:#8f0f30}
+#nav-convert{--a:#55efb8;--b:#0ea876;--e:#06684a}
+#nav-team{--a:#c79bff;--b:#7b3fe4;--e:#4a1f99}
+#nav-wallet{--a:#ff9ad8;--b:#d6308f;--e:#861757}
+.nav a.on svg,.nav a#nav-earn.on svg{transform:translateY(-6px) scale(1.1);border-radius:50%;box-shadow:0 0 0 3px #fff,0 6px 0 3px var(--e),0 0 22px 5px var(--a)}
+.nav a.on span{color:#fff;text-shadow:0 0 10px rgba(255,255,255,.7)}
+.nav a:active,.nav a#nav-earn:active{transform:none;box-shadow:none}
+.nav a:active svg{transform:translateY(4px) scale(.96);box-shadow:inset 0 3px 7px rgba(0,0,0,.3),0 1px 0 var(--e)}
 </style>
 </head>
 <body>
@@ -1268,5 +1373,64 @@ startApp();
 })();
 </script>
 <!-- ===== CAT ADD-ON END ===== -->
+<!-- ===== 3D EFFECTS ===== -->
+<script>
+(function(){
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  /* HD wallpaper: screen ki asal resolution par draw hota hai */
+  const cv=document.createElement('canvas');cv.id='wall';cv.setAttribute('aria-hidden','true');document.body.prepend(cv);
+  function coin(x,r,y,s,a){
+    x.save();x.translate(r,y);x.rotate(a);
+    for(let i=6;i>=0;i--){x.beginPath();x.ellipse(i*s*.035,i*s*.045,s,s*.86,0,0,7);x.fillStyle=i?'#9a5f00':'#ffc62e';x.fill()}
+    const g=x.createRadialGradient(-s*.35,-s*.35,s*.1,0,0,s);g.addColorStop(0,'#fff7c4');g.addColorStop(.5,'#ffcd38');g.addColorStop(1,'#c98300');
+    x.beginPath();x.ellipse(0,0,s*.82,s*.7,0,0,7);x.fillStyle=g;x.fill();
+    /* paw */
+    x.fillStyle='rgba(122,70,0,.75)';
+    [[0,.18,.25],[-.3,-.1,.11],[-.1,-.29,.11],[.14,-.29,.11],[.32,-.08,.11]].forEach(p=>{x.beginPath();x.arc(p[0]*s,p[1]*s,p[2]*s,0,7);x.fill()});
+    x.restore();
+  }
+  function wall(){
+    const d=Math.min(devicePixelRatio||1,3),w=innerWidth,h=Math.max(innerHeight,screen.height||0),x=cv.getContext('2d');
+    cv.width=w*d;cv.height=h*d;cv.style.height=h+'px';x.scale(d,d);
+    const hy=h*.62;
+    let g=x.createRadialGradient(w/2,hy,10,w/2,hy,w*.9);g.addColorStop(0,'rgba(53,200,255,.38)');g.addColorStop(1,'rgba(53,200,255,0)');
+    x.fillStyle=g;x.fillRect(0,0,w,h);
+    x.strokeStyle='rgba(110,205,255,.28)';x.lineWidth=1;
+    for(let i=-12;i<=12;i++){x.beginPath();x.moveTo(w/2+i*14,hy);x.lineTo(w/2+i*w*.22,h);x.stroke()}
+    for(let i=1;i<14;i++){const y=hy+Math.pow(i/13,2)*(h-hy);x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke()}
+    x.globalAlpha=.55;
+    [[.07,.13,30,-.4],[.94,.24,42,.5],[.03,.52,22,.3],[.97,.68,26,-.5],[.12,.84,40,.25],[.84,.93,20,-.2]].forEach(c=>coin(x,w*c[0],h*c[1],c[2],c[3]));
+  }
+  wall();let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lw){lw=innerWidth;wall()}});
+
+  const HIT='.btn,.ad-btn,.cbtn,.max,.copy,.seg button,.nav a,.coin,.ch';
+  addEventListener('pointerdown',e=>{
+    const el=e.target.closest&&e.target.closest(HIT);
+    if(!el||el.disabled||el.classList.contains('off'))return;
+    if(el.classList.contains('coin')&&!calm){
+      const r=el.getBoundingClientRect();
+      el.style.setProperty('--ry',((e.clientX-r.left)/r.width-.5)*30+'deg');
+      el.style.setProperty('--rx',(.5-(e.clientY-r.top)/r.height)*30+'deg');
+    }
+    if(calm||document.querySelectorAll('.burst').length>32)return;
+    for(let i=0;i<8;i++){
+      const p=document.createElement('i'),a=Math.PI*2*i/8,len=30+Math.random()*26;p.className='burst';
+      p.style.left=e.clientX+'px';p.style.top=e.clientY+'px';
+      p.style.setProperty('--x',Math.cos(a)*len+'px');p.style.setProperty('--y',Math.sin(a)*len+'px');
+      document.body.appendChild(p);setTimeout(()=>p.remove(),560);
+    }
+  },{capture:true,passive:true});
+  const flat=()=>{const c=document.getElementById('tap-coin');if(c){c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')}};
+  addEventListener('pointerup',flat,{passive:true});addEventListener('pointercancel',flat,{passive:true});
+
+  /* balance card 3D tilt */
+  const hero=document.querySelector('.hero');
+  if(hero&&!calm){
+    hero.addEventListener('pointermove',e=>{const r=hero.getBoundingClientRect();
+      hero.style.transform='perspective(800px) rotateY('+(((e.clientX-r.left)/r.width-.5)*8)+'deg) rotateX('+((.5-(e.clientY-r.top)/r.height)*8)+'deg)'},{passive:true});
+    ['pointerleave','pointerup','pointercancel'].forEach(n=>hero.addEventListener(n,()=>{hero.style.transform=''}));
+  }
+})();
+</script>
 </body>
 </html>
