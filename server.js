@@ -56,13 +56,13 @@ const ceilDp = (n, d) => { const f = Math.pow(10, d); return Math.ceil((Number(n
 
 // Rewards (BabyDoge amount = $CAT amount, 1:1)
 const TASK_REWARD = 5e6 * U;         // 5M per task
-const REF_BONUS = 7e6 * U;           // 7M per verified referral
+const REF_BONUS = 10e6 * U;          // 10M per verified referral
 const JOIN_BONUS = 0.5e6 * U;        // 500K joining bonus (pehli baar verify par)
 const MIN_WITHDRAW_BD = 60e6;        // 60M BabyDoge (USD value har coin me convert hoti hai)
 const CHECKIN_ZEX = [50000, 75000, 100000, 125000, 150000, 200000, 300000].map(x => x * U);   // 7 din = 1,000,000
 
 // ---------- WATCH ADS (Monetag baad me lagega; flow server par ready hai) ----------
-const AD_REWARD = 100000 * U;          // 100,000 $CAT per ad
+const AD_REWARD = 1e6 * U;             // 1M $CAT per ad
 const AD_MIN_WATCH_MS = 15 * 1000;     // Open ke baad itna time guzarna lazmi
 const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
 const MIN_REFS = 4;                    // withdraw ke liye kam az kam itne VERIFIED referrals
@@ -682,7 +682,7 @@ async function creditReferral(userId) {
         sendMsg(ref.id,
             `🎉 <b>New Referral Joined!</b>\n\n` +
             `👥 A new user has successfully joined through your referral link.\n\n` +
-            `💰 <b>${fmtD(REF_BONUS)} ${COIN}</b> has been added to your balance!\n\n` +
+            `💰 <b>${REF_BONUS / U / 1e6}M ${COIN}</b> has been added to your balance!\n\n` +
             `🚀 Keep inviting friends and earn more ${COIN}!`
         ).then(r => { if (!r.ok) console.log('Referral notify failed:', r.description || ''); });
         return true;
