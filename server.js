@@ -721,10 +721,11 @@ async function creditReferral(userId) {
         logTx(ref.id, 'referral', 'zex', REF_BONUS);
         console.log(`✅ Referral credited: ${u.id} -> ${ref.id}`);
         sendMsg(ref.id,
-            `🎉 <b>New Referral Joined!</b>\n\n` +
-            `👥 A new user has successfully joined through your referral link.\n\n` +
-            `💰 <b>${REF_BONUS / U / 1e6}M ${COIN}</b> has been added to your balance!\n\n` +
-            `🚀 Keep inviting friends and earn more ${COIN}!`
+            `🎉 <b>New Referral Verified!</b> ✅\n\n` +
+            `👥 A new user joined through your referral link.\n\n` +
+            `💰 <b>+${REF_BONUS / U / 1e6}M ${COIN}</b> credited to your balance!\n\n` +
+            `🔄 Swap ${COIN} into supported cryptocurrencies and withdraw to your wallet.\n\n` +
+            `🚀 Invite more friends. Earn more!`
         ).then(r => { if (!r.ok) console.log('Referral notify failed:', r.description || ''); });
         return true;
     } catch (e) {
@@ -1055,16 +1056,16 @@ async function notifyAdminRequest(reqId, user, coin, amt, address) {
 function groupPost(kind, pr, username, txHash) {
     const paid = kind === 'paid';
     return sendMsg(PAYMENT_GROUP.id,
-        (paid ? `✅ <b>New Payment Sent!</b>` : `📤 <b>New Withdrawal Request</b>`) + `\n\n` +
+        (paid ? `🎉 <b>New Withdrawal Paid Successfully!</b> ✅` : `📤 <b>New Withdrawal Request</b>`) + `\n\n` +
         `👤 User: <b>${esc(username || 'User')}</b>\n` +
         `🆔 ID: <code>${esc(pr.userId)}</code>\n` +
-        `🪙 Coin: <b>${COINS[pr.coin].sym}</b>\n` +
+        `🪙 Currency: <b>${COINS[pr.coin].sym}</b>\n` +
         `💰 Amount: <b>${fmtC(pr.amount, pr.coin)} ${COINS[pr.coin].sym}</b>\n` +
         `🌐 Network: ${COINS[pr.coin].net}\n` +
-        `🏦 Address: <code>${esc(pr.address)}</code>\n` +
+        `🏦 Wallet: <code>${esc(pr.address)}</code>\n` +
         (paid && txHash ? `🧾 BSC Hash: <code>${esc(txHash)}</code>\n🔗 <a href="https://bscscan.com/tx/${esc(txHash)}">View on BscScan</a>\n` : '') +
-        (paid ? `✅ Status: <b>Paid</b>` : `⏳ Status: <b>Pending</b>`) +
-        `\n\n🚀 Earn free ${COIN} with @${BOT_USERNAME}`
+        (paid ? `🟢 Status: <b>PAID</b> 💰✅` : `⏳ Status: <b>Pending</b>`) +
+        `\n\n🚀 Earn free ${COIN} with @${BOT_USERNAME} 🐱`
     ).then(r => { if (!r.ok) console.log('Group post failed:', r.description || ''); return r; });
 }
 
