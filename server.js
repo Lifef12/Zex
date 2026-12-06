@@ -55,14 +55,14 @@ const floorDp = (n, d) => { const f = Math.pow(10, d); return Math.floor((Number
 const ceilDp = (n, d) => { const f = Math.pow(10, d); return Math.ceil((Number(n) || 0) * f - 1e-9) / f; };
 
 // Rewards (BabyDoge amount = $CAT amount, 1:1)
-const TASK_REWARD = 5e6 * U;         // 5M per task
-const REF_BONUS = 10e6 * U;          // 10M per verified referral
-const JOIN_BONUS = 0.5e6 * U;        // 500K joining bonus (pehli baar verify par)
+const TASK_REWARD = 3e6 * U;         // 3M per task
+const REF_BONUS = 6e6 * U;           // 6M per verified referral
+const JOIN_BONUS = 0.1e6 * U;        // 100K joining bonus (pehli baar verify par)
 const MIN_WITHDRAW_BD = 60e6;        // 60M BabyDoge (USD value har coin me convert hoti hai)
-const CHECKIN_ZEX = [50000, 75000, 100000, 125000, 150000, 200000, 300000].map(x => x * U);   // 7 din = 1,000,000
+const CHECKIN_ZEX = [100000, 100000, 100000, 100000, 100000, 100000, 100000].map(x => x * U);   // har din 100K
 
 // ---------- WATCH ADS (Monetag baad me lagega; flow server par ready hai) ----------
-const AD_REWARD = 1e6 * U;             // 1M $CAT per ad
+const AD_REWARD = 0.1e6 * U;           // 100K $CAT per ad
 const AD_MIN_WATCH_MS = 15 * 1000;     // Open ke baad itna time guzarna lazmi
 const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
 const MIN_REFS = 4;                    // withdraw ke liye kam az kam itne VERIFIED referrals
@@ -75,7 +75,7 @@ const wdNeed = first => (first ? { refs: MIN_REFS, ads: MIN_ADS } : { refs: NEXT
 // ---------- TAP SYSTEM (frontend constants se match) ----------
 const TAP_TARGET = 30;
 const ROUNDS_PER_DAY = 10;
-const ROUND_REWARD = 0.1e6 * U;        // 100K per line (10 lines = 1M / din)
+const ROUND_REWARD = 0.05e6 * U;       // 50K per line (10 lines = 500K / din)
 const COOLDOWN = 0;
 const MAX_TPS = 14;
 
