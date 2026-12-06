@@ -68,7 +68,7 @@ const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
 const MIN_REFS = 4;                    // withdraw ke liye kam az kam itne VERIFIED referrals
 const MIN_ADS = 4;                     // withdraw ke liye kam az kam itne Watch-Ads
 const NEXT_MIN_REFS = 0;               // dusre aur aage ke withdraw: referral lazmi nahi
-const NEXT_MIN_ADS = 10;               // dusre aur aage ke withdraw: itne NAYE ads
+const NEXT_MIN_ADS = 5;                // dusre aur aage ke withdraw: itne NAYE ads
 // pehla withdraw = jab tak koi pending/paid withdraw na ho (rejected count nahi hota)
 const wdNeed = first => (first ? { refs: MIN_REFS, ads: MIN_ADS } : { refs: NEXT_MIN_REFS, ads: NEXT_MIN_ADS });
 
