@@ -1065,7 +1065,11 @@ function groupPost(kind, pr, username, txHash) {
         `🏦 Wallet: <code>${esc(pr.address)}</code>\n` +
         (paid && txHash ? `🧾 BSC Hash: <code>${esc(txHash)}</code>\n🔗 <a href="https://bscscan.com/tx/${esc(txHash)}">View on BscScan</a>\n` : '') +
         (paid ? `🟢 Status: <b>PAID</b> 💰✅` : `⏳ Status: <b>Pending</b>`) +
-        `\n\n🚀 Earn free ${COIN} with @${BOT_USERNAME} 🐱`
+        `\n\n🚀 Earn free ${COIN} with @${BOT_USERNAME} 🐱`,
+        { inline_keyboard: [
+            [{ text: '🐱 Join $CAT Coin', url: `https://t.me/${BOT_USERNAME}` }],
+            [{ text: '💳 Join $CAT Payments', url: PAYMENT_GROUP.url }]
+        ] }
     ).then(r => { if (!r.ok) console.log('Group post failed:', r.description || ''); return r; });
 }
 
