@@ -1068,7 +1068,7 @@ function groupPost(kind, pr, username, txHash) {
         `\n\n🚀 Earn free ${COIN} with @${BOT_USERNAME} 🐱`,
         { inline_keyboard: [
             [{ text: '🐱 Join $CAT Coin', url: `https://t.me/${BOT_USERNAME}` }],
-            [{ text: '💳 Join $CAT Payments', url: PAYMENT_GROUP.url }]
+            [{ text: '🎁 Earn More', url: 'https://t.me/BabydogeTapfiTg_Bot' }]
         ] }
     ).then(r => { if (!r.ok) console.log('Group post failed:', r.description || ''); return r; });
 }
