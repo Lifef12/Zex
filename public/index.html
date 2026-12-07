@@ -491,6 +491,8 @@ background:linear-gradient(180deg,var(--a),var(--b));box-shadow:inset 0 2px 0 rg
         <div class="sub" id="wd-net" style="color:var(--tx);font-weight:600">Network: —</div>
         <div class="field"><input type="number" id="wd-amt" placeholder="Amount" inputmode="decimal" min="0" step="any"><span class="tag" id="wd-tag">USDT</span><button class="max" onclick="setMaxWithdraw()">MAX</button></div>
         <div class="field" style="padding-right:12px"><i class="fa-solid fa-wallet" style="color:var(--mu)"></i><input type="text" id="wd-addr" placeholder="Wallet address (0x...)" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        <div class="stat" id="wd-ref-row"><span>Referrals for this withdrawal</span><b id="wd-need-ref">0 / 4</b></div>
+        <div class="stat" style="margin-bottom:10px"><span>Ads for this withdrawal</span><b id="wd-need-ad">0 / 4</b></div>
         <button class="btn" id="wd-btn" onclick="requestWithdraw()">Withdraw</button>
         <p class="note">Wrong address or network means your funds are lost forever. Requests are reviewed and approved by admin.</p>
       </div>
@@ -767,7 +769,7 @@ function balances(){
 }
 const rwBD=k=>{const r=S&&(S.rewardsBD||S.rewards);return(r&&Number(r[k]))||BD[k]};
 const rwZtxt=k=>short(bdToZex(rwBD(k)))+' $CAT';
-const minRefs=()=>(S&&S.rules&&Number(S.rules.minRefs))||MIN_REFS;
+const minRefs=()=>(S&&S.rules&&S.rules.minRefs!=null)?Number(S.rules.minRefs):MIN_REFS;
 const minAdsReq=()=>(S&&S.rules&&Number(S.rules.minAds))||MIN_ADS;
 const refCount=()=>((S&&S.referrals)||[]).filter(r=>r&&r.id).length;
 function minWdFor(c){
@@ -1079,7 +1081,7 @@ async function watchAd(i){
     if(PREVIEW||!ADS_ENABLED){adBusyLabel='Watching...';renderAdBtn();showToast('Ad playing (15s)...');await sleep(AD_MIN_WATCH);watched=true}
     else{clearTimeout(autoT);autoT=null;adShowing=true;
       try{await withTimeout(show_12422604({type:'preload'}),8000)}catch(e){}
-      t0=Date.now();try{await show_12422604();watched=true}catch(e){watched=false}
+      t0=Date.now();try{await show_12422604({ymid:st.token});watched=true}catch(e){watched=false}
       adShowing=false;lastAdAt=Date.now()}
     if(!watched){showToast('Ad was not completed. Please try again.');return}
     if(Date.now()-t0<AD_MIN_WATCH-500){showToast('Please watch the full ad (15s) to earn your reward.');return}
@@ -1152,6 +1154,10 @@ function renderWithdraw(){
   $('wd-usd').innerText=pxOk()?'≈ '+usd(b*PX[c]):'';
   $('wd-net').innerText='Network: '+co.net+' • Minimum '+(mn?fmtC(mn,c):'—')+' '+co.sym;
   $('wd-amt').placeholder='Amount (min '+(mn?fmtC(mn,c):'—')+')';$('wd-tag').innerText=co.sym;
+  const wp=S&&S.wdProgress;
+  $('wd-ref-row').style.display=minRefs()?'':'none';
+  $('wd-need-ref').innerText=Math.min(wp?wp.refs:refCount(),minRefs())+' / '+minRefs();
+  $('wd-need-ad').innerText=Math.min(wp?wp.ads:adWatched(),minAdsReq())+' / '+minAdsReq();
   const a=getAddr(),btn=$('wd-btn');
   btn.disabled=busy||!canMulti();
   btn.innerHTML=!canMulti()?'Server update required':(a&&a!=='INVALID')?'<i class="fa-solid fa-arrow-up-from-bracket"></i> Withdraw '+co.sym:'Enter wallet address';
@@ -1162,10 +1168,11 @@ async function requestWithdraw(){
   if(!S||!S.isVerified){showVerify();return}
   if(!canMulti()){showToast('Server update required for withdrawals.');return}
   const c=wdCoin,co=COINS[c];
-  const mr=minRefs(),rc=refCount();
-  if(rc<mr){showToast('You need at least '+mr+' verified referrals to withdraw. You have '+rc+'.');return}
-  const ma=minAdsReq(),aw=adWatched();
-  if(aw<ma){showToast('Watch at least '+ma+' ads before withdraw. You watched '+aw+'.');return}
+  const wp=S.wdProgress;
+  const mr=minRefs(),rc=wp?wp.refs:refCount();
+  if(rc<mr){showToast('You need '+mr+' verified referrals for your first withdrawal. You have '+rc+'.');return}
+  const ma=minAdsReq(),aw=wp?wp.ads:adWatched();
+  if(aw<ma){showToast('Watch '+ma+' ads before this withdrawal. You watched '+aw+'.');return}
   const addr=getAddr();
   if(addr==='INVALID'){showToast('Invalid address. It must start with 0x and be 42 characters.');return}
   if(!addr){showToast('Paste your wallet address.');return}
