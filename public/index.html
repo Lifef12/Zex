@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <link rel="preconnect" href="https://zex-uawb.onrender.com">
 <script>fetch('https://zex-uawb.onrender.com/',{mode:'no-cors'}).catch(function(){})</script>
-<script async src='//libtl.com/sdk.js' data-zone='12422604' data-sdk='show_12422604'></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>$CAT COIN - Earn Crypto</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -513,25 +512,22 @@ background:linear-gradient(180deg,var(--a),var(--b));box-shadow:inset 0 2px 0 rg
 </div></nav>
 
 <script>
-/* ================= ADS (Monetag zone 12422604) ================= */
+/* ================= ADS (Direct Link) ================= */
 const ADS_ENABLED=true;
-// Auto ad: tab click ya claim ke 5-6 second baad 1 ad. Us ke baad 6 second tak koi auto ad nahi.
-const AUTO_MIN=5000,AUTO_MAX=6000,AUTO_GAP=6000;
+const AD_URL='https://uplcm.com/4/12383384';
 let autoT=null,lastAdAt=0,adShowing=false;
-function autoAd(){
-  if(autoT||!ADS_ENABLED||PREVIEW)return;
-  const delay=Math.max(AUTO_MIN+Math.random()*(AUTO_MAX-AUTO_MIN),lastAdAt+AUTO_GAP-Date.now());
-  autoT=setTimeout(async()=>{
-    autoT=null;
-    const typing=/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'');
-    if(typeof show_12422604!=='function'||document.hidden||BLOCKED||!S||!S.isVerified||adShowing||adBusy||busy||typing||$('modal').classList.contains('show'))return;
-    adShowing=true;
-    try{await show_12422604()}catch(e){}
-    adShowing=false;lastAdAt=Date.now();
-  },delay);
+function autoAd(){}
+function showRewardedAd(){
+  try{openLink(AD_URL)}catch(e){window.open(AD_URL,'_blank')}
+  lastAdAt=Date.now();return Promise.resolve(true);
 }
-// Claim ke waqt call hota hai: claim foran hota hai, ad 5-6 second baad aata hai
-function showRewardedAd(){autoAd();return Promise.resolve(true)}
+function waitReturn(){return new Promise(res=>{
+  let left=false;
+  const t1=setTimeout(()=>{if(!left)done()},20000),t2=setTimeout(done,180000);
+  function done(){clearTimeout(t1);clearTimeout(t2);document.removeEventListener('visibilitychange',h);res()}
+  function h(){if(document.hidden)left=true;else if(left)done()}
+  document.addEventListener('visibilitychange',h);
+})}
 </script>
 <script>
 /* =====================================================================
@@ -1072,16 +1068,12 @@ async function watchAd(i){
       const z=cl.rewardZex!=null?+cl.rewardZex:bdToZex(cl.reward||adRewardBD());
       showToast('+'+short(z)+' $CAT claimed!');return;
     }
-    const sdk=ADS_ENABLED&&typeof show_12422604==='function';
-    if(ADS_ENABLED&&!sdk&&!PREVIEW){showToast('Ad not available. Try again later.');return}
     adBusyLabel='Loading...';renderAdBtn();
     const st=await api('/api/ad/start',{});
     if(!st.ok){showToast(st.error||'Error');return}
     let t0=Date.now(),watched=false;
     if(PREVIEW||!ADS_ENABLED){adBusyLabel='Watching...';renderAdBtn();showToast('Ad playing (15s)...');await sleep(AD_MIN_WATCH);watched=true}
-    else{clearTimeout(autoT);autoT=null;adShowing=true;
-      try{await withTimeout(show_12422604({type:'preload'}),8000)}catch(e){}
-      t0=Date.now();try{await show_12422604({ymid:st.token});watched=true}catch(e){watched=false}
+    else{adShowing=true;t0=Date.now();openLink(AD_URL);await waitReturn();watched=true;
       adShowing=false;lastAdAt=Date.now()}
     if(!watched){showToast('Ad was not completed. Please try again.');return}
     if(Date.now()-t0<AD_MIN_WATCH-500){showToast('Please watch the full ad (15s) to earn your reward.');return}
