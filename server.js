@@ -1,3 +1,10 @@
+// FIX: Render par IPv6 route aksar atak jata hai -> "fetch failed". IPv4 ko pehle try karo.
+try { require('dns').setDefaultResultOrder('ipv4first'); } catch (e) { /* ignore */ }
+
+// FIX: koi bhi unexpected error server ko crash na kare (crash = webhook 520)
+process.on('unhandledRejection', e => console.log('unhandledRejection:', e));
+process.on('uncaughtException', e => console.log('uncaughtException:', e));
+
 const express = require('express');
 const mongoose = require('mongoose');
 const crypto = require('crypto');
@@ -387,6 +394,7 @@ setInterval(() => {
     for (const [k, t] of nonces) if (t < now) nonces.delete(k);
     for (const [k, t] of guardAt) if (now - t > 3600000) guardAt.delete(k);
     for (const [k, t] of meCheckAt) if (now - t > 3600000) meCheckAt.delete(k);
+    for (const [k, e] of memCache) if (now - e.t > 120000) memCache.delete(k);
 }, 60000).unref();
 
 const locks = new Map();
@@ -401,19 +409,48 @@ async function withLock(key, fn) {
     finally { release(); if (locks.get(key) === chain) locks.delete(key); }
 }
 
-async function tg(method, body) {
-    try {
-        const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-            signal: AbortSignal.timeout(8000)
-        });
-        return await r.json();
-    } catch (e) {
-        console.log('Telegram error:', method, e.message);
-        return { ok: false, description: e.message };
+// ---------- TELEGRAM API ----------
+// FIX: ek waqt me max 15 requests Telegram ko jayengi (baqi queue me), taake connections full na hon.
+let tgActive = 0;
+const tgQueue = [];
+const TG_MAX_PARALLEL = 15;
+async function tgLimit(fn) {
+    if (tgActive >= TG_MAX_PARALLEL) await new Promise(r => tgQueue.push(r));
+    tgActive++;
+    try { return await fn(); }
+    finally {
+        tgActive--;
+        const n = tgQueue.shift();
+        if (n) n();
     }
+}
+
+// FIX: 3 baar retry + 429 (rate limit) par retry_after tak wait + asli error wajah (e.cause) log me.
+async function tg(method, body) {
+    return tgLimit(async () => {
+        for (let i = 0; i < 3; i++) {
+            try {
+                const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                    signal: AbortSignal.timeout(10000)
+                });
+                const j = await r.json();
+                if (j && j.ok === false && j.error_code === 429 && i < 2) {
+                    const wait = Math.min(((j.parameters && j.parameters.retry_after) || 1), 10);
+                    await sleep(wait * 1000);
+                    continue;
+                }
+                return j;
+            } catch (e) {
+                const c = e.cause ? (e.cause.code || e.cause.message) : '';
+                console.log('Telegram error:', method, e.message, c, 'try', i + 1);
+                if (i < 2) await sleep(500 * (i + 1));
+            }
+        }
+        return { ok: false, description: 'network' };
+    });
 }
 const sendMsg = (chat_id, text, reply_markup, html = true) =>
     tg('sendMessage', { chat_id, text, reply_markup, ...(html ? { parse_mode: 'HTML' } : {}) });
@@ -434,17 +471,26 @@ async function sendWelcome(chatId, reply_markup) {
     return sendMsg(chatId, WELCOME_TEXT, reply_markup);
 }
 
-// FIX: Telegram check fail ho to 1 baar dobara try karta hai (temporary network/timeout masle ke liye)
+// FIX: sirf "member hai" (true) result 60 second cache hota hai. "member nahi" (false) ya error cache nahi hota,
+// taake user channel join karke foran Check dabaye to kaam kare.
+// tg() khud 3 baar retry karta hai, isliye yahan dobara loop nahi.
+const memCache = new Map();
 async function isMember(channel, userId) {
-    let r = null;
-    for (let i = 0; i < 2; i++) {
-        r = await tg('getChatMember', { chat_id: channel, user_id: Number(userId) });
-        if (r.ok) break;
-        if (i === 0) await sleep(400);
-    }
+    const k = channel + ':' + userId;
+    const c = memCache.get(k);
+    if (c && Date.now() - c.t < 60000) return true;
+
+    const r = await tg('getChatMember', { chat_id: channel, user_id: Number(userId) });
     if (!r.ok) { console.log('getChatMember failed for', channel, r.description || ''); return null; }
     const s = r.result.status;
-    return ['member', 'administrator', 'creator'].includes(s) || (s === 'restricted' && r.result.is_member === true);
+    const v = ['member', 'administrator', 'creator'].includes(s) || (s === 'restricted' && r.result.is_member === true);
+    if (v) {
+        if (memCache.size > 20000) memCache.clear();
+        memCache.set(k, { t: Date.now() });
+    } else {
+        memCache.delete(k);
+    }
+    return v;
 }
 
 async function checkVerifyChannels(userId) {
@@ -1558,6 +1604,13 @@ app.post('/admin/broadcast', checkAdmin, wrap(async (req, res) => {
 }));
 
 app.use('/api', (req, res) => res.status(404).json({ ok: false, error: 'Not found' }));
+
+// Express ke andar koi bhi unexpected error aaye to server crash na ho
+app.use((err, req, res, next) => {
+    console.log('Express error:', err && err.message);
+    if (res.headersSent) return next(err);
+    res.status(500).json({ ok: false, error: 'Server error' });
+});
 
 // ---------- START ----------
 const PORT = process.env.PORT || 3000;
