@@ -55,8 +55,9 @@ const floorDp = (n, d) => { const f = Math.pow(10, d); return Math.floor((Number
 const ceilDp = (n, d) => { const f = Math.pow(10, d); return Math.ceil((Number(n) || 0) * f - 1e-9) / f; };
 
 // Rewards (BabyDoge amount = $CAT amount, 1:1)
-const TASK_REWARD = 3e6 * U;         // 3M per task
-const REF_BONUS = 6e6 * U;           // 6M per verified referral
+const TASK_REWARD = 2e6 * U;         // 2M per task
+const REF_BONUS = 5e6 * U;           // 5M per verified referral
+const REF_NEED_ADS = 3;              // referral tab count hoga jab naya user itne ads dekh le (fake accounts rokne ke liye)
 const JOIN_BONUS = 0.1e6 * U;        // 100K joining bonus (pehli baar verify par)
 const MIN_WITHDRAW_BD = 60e6;        // 60M BabyDoge (USD value har coin me convert hoti hai)
 const CHECKIN_ZEX = [100000, 100000, 100000, 100000, 100000, 100000, 100000].map(x => x * U);   // har din 100K
@@ -81,7 +82,7 @@ const wdNeed = first => (first ? { refs: MIN_REFS, ads: MIN_ADS } : { refs: NEXT
 // ---------- TAP SYSTEM (frontend constants se match) ----------
 const TAP_TARGET = 30;
 const ROUNDS_PER_DAY = 10;
-const ROUND_REWARD = 0.05e6 * U;       // 50K per line (10 lines = 500K / din)
+const ROUND_REWARD = 0.01e6 * U;       // 10K per line (10 lines = 100K / din)
 const COOLDOWN = 0;
 const MAX_TPS = 14;
 
@@ -657,7 +658,7 @@ async function userView(u) {
 // Rejected withdraw count nahi hota, us ke referrals/ads user ko wapas mil jate hain.
 async function wdProgress(u) {
     const [team, fresh] = await Promise.all([
-        User.find({ referredBy: u.id, isVerified: true }, { id: 1 }).lean(),
+        User.find({ referredBy: u.id, isVerified: true, refCredited: true }, { id: 1 }).lean(),
         User.findOne({ id: u.id }, { withdrawals: 1, adsWatched: 1, referrals: 1 }).lean()
     ]);
     const done = (Array.isArray(fresh && fresh.withdrawals) ? fresh.withdrawals : [])
@@ -687,7 +688,7 @@ async function wdProgress(u) {
 async function userStats(userId) {
     const id = String(userId);
     const [refs, u] = await Promise.all([
-        User.countDocuments({ referredBy: id, isVerified: true }),
+        User.countDocuments({ referredBy: id, isVerified: true, refCredited: true }),
         User.findOne({ id }, { withdrawals: 1, adsWatched: 1 }).lean()
     ]);
     const w = (Array.isArray(u && u.withdrawals) ? u.withdrawals : []).filter(x => x && String(x.status).toUpperCase() === 'PAID');
@@ -708,6 +709,7 @@ const statsLine = s =>
 async function creditReferral(userId) {
     const u = await User.findOne({ id: String(userId) });
     if (!u || !u.isVerified || !u.referredBy || u.referredBy === u.id) return false;
+    if (REF_NEED_ADS && (Number(u.adsWatched) || 0) < REF_NEED_ADS) return false;   // pehle ads dekhe
     const refId = u.referredBy;
 
     await User.collection.updateOne({ id: refId, referrals: { $not: { $type: 'array' } } }, { $set: { referrals: [] } });
@@ -987,6 +989,7 @@ app.post('/api/ad/claim', auth, wrap(async (req, res) => {
         return res.json({ ok: false, error: msg });
     }
     logTx(u.id, 'ad', 'zex', AD_REWARD);
+    if (done.referredBy && !done.refCredited) creditReferral(u.id).catch(e => console.log('Referral after ad error:', e.message));
     res.json({ ok: true, data: await userView(done), reward: AD_REWARD / U, rewardZex: AD_REWARD / U });
 }));
 
@@ -1445,6 +1448,20 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
         return `<tr><td>${esc(t.username)}<br><code>${esc(t.id)}</code></td><td><b>${Number(t.adsWatched)}</b></td><td>${today}</td><td${sus}>${perH}</td><td>${fmtD(t.balance || 0)}</td>
 <td>${t.isBanned ? '🚫' : `<button class="b r" data-act="ban" data-do="ban" data-uid="${esc(t.id)}">Ban</button>`}</td></tr>`;
     }).join('');
+    const topRef = await User.find({ 'referrals.0': { $exists: true } }, { id: 1, username: 1, referrals: 1, isBanned: 1 }).lean();
+    topRef.sort((a, b) => (b.referrals || []).length - (a.referrals || []).length);
+    const topRefRows = (await Promise.all(topRef.slice(0, 15).map(async t => {
+        const ids = cleanReferrals(t.referrals).map(r => r.id);
+        const devs = await Device.find({ userId: { $in: ids } }, { ip: 1 }).lean();
+        const byIp = {};
+        devs.forEach(d => { if (d.ip) byIp[d.ip] = (byIp[d.ip] || 0) + 1; });
+        const same = Math.max(0, ...Object.values(byIp));
+        const sus = same >= 3 ? ' style="color:#ef4444"' : '';
+        return `<tr><td>${esc(t.username)}<br><code>${esc(t.id)}</code></td><td><b>${ids.length}</b></td><td${sus}>${same}</td>
+<td>${t.isBanned ? '🚫' : `<button class="b r" data-act="ban" data-do="ban" data-uid="${esc(t.id)}">Ban</button>`}</td></tr>`;
+    }))).join('');
+    const topRefCard = `<div class="card"><h3>👥 Top Referrers (shak wale laal)</h3><p style="color:#a8a29e;font-size:12px">"Same IP" = in ke referrals mein se ek hi IP par sab se zyada accounts. Referral tab count hota hai jab dost ${REF_NEED_ADS} ads dekh le.</p>
+<table><tr><th>User</th><th>Referrals</th><th>Same IP</th><th></th></tr>${topRefRows || '<tr><td colspan="4">No data</td></tr>'}</table></div>`;
     const topAdsCard = `<div class="card"><h3>🎬 Top Ad Watchers (shak wale laal)</h3><p style="color:#a8a29e;font-size:12px">Limit: ${AD_DAILY_LIMIT ? AD_DAILY_LIMIT + ' ads/din' : 'unlimited'} | Postback: ${MONETAG_SECRET ? 'ON ✅' : 'OFF ⚠️'}</p>
 <table><tr><th>User</th><th>Total ads</th><th>Aaj</th><th>Ads/ghanta</th><th>Balance $CAT</th><th></th></tr>${topAdsRows || '<tr><td colspan="6">No data</td></tr>'}</table></div>`;
 
@@ -1506,6 +1523,7 @@ ${WD_COINS.map(c => `<tr><td>${COINS[c].sym}</td><td><b>${fmtC(s[c], c)}</b></td
 <div class="card"><h3>🔍 Search & Manage User</h3><form method="GET" class="row"><input name="search" placeholder="Telegram ID or @username" value="${esc(q)}"><button class="b">Search</button></form>${userBox}</div>
 <div class="card"><h3>🛠 Referral Repair</h3><p style="font-size:12px;color:#7e8ba3;margin-bottom:10px">Missed referrals (user verified but referrer got no bonus) ko ek click me theek karo.</p><button class="b g" style="width:100%" data-act="rep">Repair All Referrals</button></div>
 ${topAdsCard}
+${topRefCard}
 <div class="card"><h3>📢 Broadcast</h3><textarea id="bc" rows="3" placeholder="Message to all users..."></textarea><button class="b" style="margin-top:10px;width:100%" data-act="bc">Send Broadcast</button></div>
 <script>
 async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();alert(d.message||'Done');return d}
