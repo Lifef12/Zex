@@ -65,6 +65,12 @@ const CHECKIN_ZEX = [100000, 100000, 100000, 100000, 100000, 100000, 100000].map
 const AD_REWARD = 0.1e6 * U;           // 100K $CAT per ad
 const AD_MIN_WATCH_MS = 15 * 1000;     // Open ke baad itna time guzarna lazmi
 const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
+const AD_DAILY_LIMIT = 0;              // 0 = unlimited | koi number = ek user ke rozana (UTC) max ads
+const AD_MIN_GAP_MS = 10 * 1000;       // do claim ke beech kam az kam itna waqt
+const AD_START_GAP_MS = 5 * 1000;      // do Open ke beech kam az kam itna waqt
+// Monetag postback (optional, sab se mazboot): Render env me MONETAG_POSTBACK_SECRET daalein.
+// Set ho to reward sirf tab milta hai jab Monetag khud server ko "ad dikha" bata de.
+const MONETAG_SECRET = process.env.MONETAG_POSTBACK_SECRET || '';
 const MIN_REFS = 4;                    // withdraw ke liye kam az kam itne VERIFIED referrals
 const MIN_ADS = 4;                     // withdraw ke liye kam az kam itne Watch-Ads
 const NEXT_MIN_REFS = 0;               // dusre aur aage ke withdraw: referral lazmi nahi
@@ -153,6 +159,7 @@ const UserSchema = new mongoose.Schema({
     referrals: { type: Array, default: [] },
     adTok: { type: String, default: '' },
     adTokAt: { type: Number, default: 0 },
+    adOk: { type: Boolean, default: false },
     adLastClaim: { type: Number, default: 0 },
     adsWatched: { type: Number, default: 0 },
     adsDay: { type: String, default: '' },
@@ -161,6 +168,8 @@ const UserSchema = new mongoose.Schema({
     createdAt: { type: Number, default: Date.now }
 });
 UserSchema.index({ referredBy: 1 });
+UserSchema.index({ adTok: 1 });
+UserSchema.index({ adsWatched: -1 });
 const User = mongoose.model('User', UserSchema);
 
 // Transaction history (90 din baad apne aap delete). amount / from / to micro-units me.
@@ -749,6 +758,15 @@ app.use('/api', (req, res, next) => {
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
 });
+// Per-IP rate limit (bots / spam rokne ke liye): 600 requests / minute
+const ipRate = new Map();
+setInterval(() => ipRate.clear(), 60 * 1000).unref();
+app.use('/api', (req, res, next) => {
+    const n = (ipRate.get(req.ip) || 0) + 1;
+    ipRate.set(req.ip, n);
+    if (n > 600) return res.status(429).json({ ok: false, error: 'Too many requests. Slow down.' });
+    next();
+});
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
@@ -919,8 +937,15 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
     const guard = await telegramGuard(u);
     if (guard) return res.json({ ok: false, error: guard });
 
+    const now = Date.now();
+    if (AD_DAILY_LIMIT && u.adsDay === utcDay(now) && (Number(u.adsToday) || 0) >= AD_DAILY_LIMIT) {
+        return res.json({ ok: false, error: `Daily ad limit reached (${AD_DAILY_LIMIT} ads). Come back tomorrow!` });
+    }
+    if (u.adTok && now - (Number(u.adTokAt) || 0) < AD_START_GAP_MS) {
+        return res.json({ ok: false, error: 'Please wait a few seconds.' });
+    }
     const tok = crypto.randomBytes(16).toString('hex');
-    await User.updateOne({ id: u.id }, { $set: { adTok: tok, adTokAt: Date.now() } });
+    await User.updateOne({ id: u.id }, { $set: { adTok: tok, adTokAt: now, adOk: false } });
     res.json({ ok: true, token: tok, reward: AD_REWARD / U, minWatch: AD_MIN_WATCH_MS });
 }));
 
@@ -937,24 +962,43 @@ app.post('/api/ad/claim', auth, wrap(async (req, res) => {
         $set: Object.assign({ adTok: '', adLastClaim: now }, sameDay ? {} : { adsDay: today, adsToday: 1 }),
         $inc: Object.assign({ balance: AD_REWARD, adsWatched: 1 }, sameDay ? { adsToday: 1 } : {})
     };
-    const done = await User.findOneAndUpdate(
-        { id: u.id, adTok: tok, adTokAt: { $lte: now - AD_MIN_WATCH_MS, $gte: now - AD_TOKEN_TTL_MS } },
-        update,
-        { new: true }
-    );
+    const cond = {
+        id: u.id, adTok: tok,
+        adTokAt: { $lte: now - AD_MIN_WATCH_MS, $gte: now - AD_TOKEN_TTL_MS },
+        adLastClaim: { $lte: now - AD_MIN_GAP_MS }
+    };
+    if (AD_DAILY_LIMIT) cond.$or = [{ adsDay: { $ne: today } }, { adsToday: { $lt: AD_DAILY_LIMIT }}];
+    if (MONETAG_SECRET) cond.adOk = true;     // Monetag ne ad confirm kiya ho
+    const done = await User.findOneAndUpdate(cond, update, { new: true });
     if (!done) {
-        const f = await User.findOne({ id: u.id }).select('adTok adTokAt').lean();
+        const f = await User.findOne({ id: u.id }).select('adTok adTokAt adOk adLastClaim adsDay adsToday').lean();
         let msg = 'Ad was not completed. Please try again.';
         if (!f || f.adTok !== tok) msg = 'Invalid or expired ad session. Please tap Open again.';
         else {
             const watched = now - (Number(f.adTokAt) || 0);
-            if (watched < AD_MIN_WATCH_MS) msg = `Too early: watch the full ad. ${Math.ceil((AD_MIN_WATCH_MS - watched) / 1000)}s remaining.`;
+            if (AD_DAILY_LIMIT && f.adsDay === today && (Number(f.adsToday) || 0) >= AD_DAILY_LIMIT) msg = `Daily ad limit reached (${AD_DAILY_LIMIT} ads). Come back tomorrow!`;
+            else if (watched < AD_MIN_WATCH_MS) msg = `Too early: watch the full ad. ${Math.ceil((AD_MIN_WATCH_MS - watched) / 1000)}s remaining.`;
             else if (watched > AD_TOKEN_TTL_MS) msg = 'Ad session expired. Please tap Open again.';
+            else if (now - (Number(f.adLastClaim) || 0) < AD_MIN_GAP_MS) msg = 'Please wait a few seconds before the next ad.';
+            else if (MONETAG_SECRET && !f.adOk) msg = 'Ad not confirmed yet. Wait 5 seconds and tap Claim again.';
         }
         return res.json({ ok: false, error: msg });
     }
     logTx(u.id, 'ad', 'zex', AD_REWARD);
     res.json({ ok: true, data: await userView(done), reward: AD_REWARD / U, rewardZex: AD_REWARD / U });
+}));
+
+// Monetag server-side postback: https://SERVER/api/monetag/postback?secret=SECRET&ymid={ymid}&event={reward_event_type}&zone={zone_id}
+app.get('/api/monetag/postback', wrap(async (req, res) => {
+    if (!MONETAG_SECRET) return res.sendStatus(404);
+    const h = x => crypto.createHash('sha256').update(String(x)).digest();
+    if (!crypto.timingSafeEqual(h(req.query.secret || ''), h(MONETAG_SECRET))) return res.sendStatus(403);
+    const ymid = String(req.query.ymid || '');
+    const ev = String(req.query.event || req.query.reward_event_type || 'valued').toLowerCase();
+    if (!/^[a-f0-9]{32}$/.test(ymid)) return res.sendStatus(200);
+    if (ev === 'not_valued' || ev === 'false' || ev === '0') return res.sendStatus(200);
+    await User.updateOne({ adTok: ymid }, { $set: { adOk: true } });
+    res.sendStatus(200);
 }));
 
 // ---------- YOUTUBE TASKS (Open -> Submit -> Claim) ----------
@@ -1389,6 +1433,19 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
     ));
     const cs = c => (COINS[c] ? COINS[c].sym : c);
 
+    const topAds = await User.find({ adsWatched: { $gt: 0 } }, { id: 1, username: 1, adsWatched: 1, adsToday: 1, adsDay: 1, balance: 1, isBanned: 1, createdAt: 1 })
+        .sort({ adsWatched: -1 }).limit(20).lean();
+    const topAdsRows = topAds.map(t => {
+        const hrs = Math.max(1, (Date.now() - (Number(t.createdAt) || Date.now())) / 3600000);
+        const perH = (Number(t.adsWatched) / hrs).toFixed(1);
+        const today = t.adsDay === utcDay() ? (Number(t.adsToday) || 0) : 0;
+        const sus = Number(perH) > 12 ? ' style="color:#ef4444"' : '';
+        return `<tr><td>${esc(t.username)}<br><code>${esc(t.id)}</code></td><td><b>${Number(t.adsWatched)}</b></td><td>${today}</td><td${sus}>${perH}</td><td>${fmtD(t.balance || 0)}</td>
+<td>${t.isBanned ? '🚫' : `<button class="b r" data-act="ban" data-do="ban" data-uid="${esc(t.id)}">Ban</button>`}</td></tr>`;
+    }).join('');
+    const topAdsCard = `<div class="card"><h3>🎬 Top Ad Watchers (shak wale laal)</h3><p style="color:#a8a29e;font-size:12px">Limit: ${AD_DAILY_LIMIT ? AD_DAILY_LIMIT + ' ads/din' : 'unlimited'} | Postback: ${MONETAG_SECRET ? 'ON ✅' : 'OFF ⚠️'}</p>
+<table><tr><th>User</th><th>Total ads</th><th>Aaj</th><th>Ads/ghanta</th><th>Balance $CAT</th><th></th></tr>${topAdsRows || '<tr><td colspan="6">No data</td></tr>'}</table></div>`;
+
     const reqRows = pending.map((r, i) => `<tr><td>${esc(r.userId)}</td><td><b>${esc(cs(r.coin))}</b></td><td><b>${fmtC(r.amount, r.coin)}</b></td><td>${pStats[i].refs}</td><td>${pStats[i].ads}</td><td>${esc(paidText(pStats[i].by))} (${pStats[i].paidCount})</td><td><code>${esc(r.address)}</code></td>
 <td><button class="b g" data-act="req" data-do="approve" data-id="${esc(r.reqId)}">Approve</button> <button class="b r" data-act="req" data-do="reject" data-id="${esc(r.reqId)}">Reject</button></td></tr>`).join('');
 
@@ -1446,6 +1503,7 @@ ${WD_COINS.map(c => `<tr><td>${COINS[c].sym}</td><td><b>${fmtC(s[c], c)}</b></td
 <div class="card"><h3>⏳ Pending Withdrawal Requests</h3>${pending.length ? `<table><tr><th>User ID</th><th>Coin</th><th>Amount</th><th>Verified Refs</th><th>Ads</th><th>Total Withdrawn (paid #)</th><th>Wallet (BEP-20)</th><th>Action</th></tr>${reqRows}</table>` : '<p style="color:#7e8ba3;font-size:12px">No pending requests.</p>'}</div>
 <div class="card"><h3>🔍 Search & Manage User</h3><form method="GET" class="row"><input name="search" placeholder="Telegram ID or @username" value="${esc(q)}"><button class="b">Search</button></form>${userBox}</div>
 <div class="card"><h3>🛠 Referral Repair</h3><p style="font-size:12px;color:#7e8ba3;margin-bottom:10px">Missed referrals (user verified but referrer got no bonus) ko ek click me theek karo.</p><button class="b g" style="width:100%" data-act="rep">Repair All Referrals</button></div>
+${topAdsCard}
 <div class="card"><h3>📢 Broadcast</h3><textarea id="bc" rows="3" placeholder="Message to all users..."></textarea><button class="b" style="margin-top:10px;width:100%" data-act="bc">Send Broadcast</button></div>
 <script>
 async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();alert(d.message||'Done');return d}
