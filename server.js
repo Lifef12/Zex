@@ -762,6 +762,8 @@ app.use('/api', (req, res, next) => {
 const ipRate = new Map();
 setInterval(() => ipRate.clear(), 60 * 1000).unref();
 app.use('/api', (req, res, next) => {
+    // Telegram webhook aur Monetag postback kuch hi IPs se aate hain, un par limit nahi
+    if (req.path === '/webhook' || req.path === '/monetag/postback') return next();
     const n = (ipRate.get(req.ip) || 0) + 1;
     ipRate.set(req.ip, n);
     if (n > 600) return res.status(429).json({ ok: false, error: 'Too many requests. Slow down.' });
