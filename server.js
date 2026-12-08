@@ -160,6 +160,7 @@ const UserSchema = new mongoose.Schema({
     referrals: { type: Array, default: [] },
     adTok: { type: String, default: '' },
     adTokAt: { type: Number, default: 0 },
+    adOk: { type: Boolean, default: false },              // Monetag postback ne ad impression confirm ki
     adLastClaim: { type: Number, default: 0 },
     adsWatched: { type: Number, default: 0 },
     adsDay: { type: String, default: '' },
@@ -958,6 +959,23 @@ app.post('/api/task', auth, wrap(async (req, res) => {
     res.json({ ok: true, data: await userView(done) });
 }));
 
+// ---------- MONETAG POSTBACK (ad asal me dikha tabhi claim chalega) ----------
+// Render env: MONETAG_SECRET set karo. Set na ho to purana tareeqa (sirf 15s timer) chalta rahega.
+// Monetag Postback URL:
+//   https://YOUR-DOMAIN/api/monetag/postback?secret=MONETAG_SECRET&ymid={ymid}&event={event_type}&reward={reward_event_type}
+const MONETAG_SECRET = process.env.MONETAG_SECRET || '';
+const AD_VERIFY = !!MONETAG_SECRET;
+app.get('/api/monetag/postback', wrap(async (req, res) => {
+    if (!AD_VERIFY || !safeEq(req.query.secret || '', MONETAG_SECRET)) return res.sendStatus(403);
+    const ymid = String(req.query.ymid || '');
+    const ev = String(req.query.event || '');
+    const rw = String(req.query.reward || 'valued');
+    if (/^[a-f0-9]{32}$/.test(ymid) && ev === 'impression' && rw !== 'not_valued') {
+        await User.updateOne({ adTok: ymid }, { $set: { adOk: true } });
+    }
+    res.send('OK');
+}));
+
 // ---------- WATCH ADS: start / claim ----------
 app.post('/api/ad/start', auth, wrap(async (req, res) => {
     const u = req.user;
@@ -966,7 +984,7 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
     if (guard) return res.json({ ok: false, error: guard });
 
     const tok = crypto.randomBytes(16).toString('hex');
-    await User.updateOne({ id: u.id }, { $set: { adTok: tok, adTokAt: Date.now() } });
+    await User.updateOne({ id: u.id }, { $set: { adTok: tok, adTokAt: Date.now(), adOk: false } });
     res.json({ ok: true, token: tok, reward: AD_REWARD / U, minWatch: AD_MIN_WATCH_MS });
 }));
 
@@ -980,22 +998,21 @@ app.post('/api/ad/claim', auth, wrap(async (req, res) => {
     const now = Date.now(), today = utcDay(now);
     const sameDay = u.adsDay === today;
     const update = {
-        $set: Object.assign({ adTok: '', adLastClaim: now }, sameDay ? {} : { adsDay: today, adsToday: 1 }),
+        $set: Object.assign({ adTok: '', adOk: false, adLastClaim: now }, sameDay ? {} : { adsDay: today, adsToday: 1 }),
         $inc: Object.assign({ balance: AD_REWARD, adsWatched: 1 }, sameDay ? { adsToday: 1 } : {})
     };
-    const done = await User.findOneAndUpdate(
-        { id: u.id, adTok: tok, adTokAt: { $lte: now - AD_MIN_WATCH_MS, $gte: now - AD_TOKEN_TTL_MS } },
-        update,
-        { new: true }
-    );
+    const filter = { id: u.id, adTok: tok, adTokAt: { $lte: now - AD_MIN_WATCH_MS, $gte: now - AD_TOKEN_TTL_MS } };
+    if (AD_VERIFY) filter.adOk = true;   // Monetag ne impression confirm ki ho tabhi
+    const done = await User.findOneAndUpdate(filter, update, { new: true });
     if (!done) {
-        const f = await User.findOne({ id: u.id }).select('adTok adTokAt').lean();
+        const f = await User.findOne({ id: u.id }).select('adTok adTokAt adOk').lean();
         let msg = 'Ad was not completed. Please try again.';
         if (!f || f.adTok !== tok) msg = 'Invalid or expired ad session. Please tap Open again.';
         else {
             const watched = now - (Number(f.adTokAt) || 0);
             if (watched < AD_MIN_WATCH_MS) msg = `Too early: watch the full ad. ${Math.ceil((AD_MIN_WATCH_MS - watched) / 1000)}s remaining.`;
             else if (watched > AD_TOKEN_TTL_MS) msg = 'Ad session expired. Please tap Open again.';
+            else if (AD_VERIFY && !f.adOk) msg = 'Ad not confirmed yet. Please wait a few seconds and try again.';
         }
         return res.json({ ok: false, error: msg });
     }
