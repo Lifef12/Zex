@@ -392,7 +392,7 @@ background:linear-gradient(180deg,var(--a),var(--b));box-shadow:inset 0 2px 0 rg
     </div>
 
     <div class="card">
-      <div class="ck-head"><div><span class="lbl">Daily Check-in</span><b>7 days = 1,000,000 $CAT</b></div><span class="chip" id="ck-streak">Day 0 / 7</span></div>
+      <div class="ck-head"><div><span class="lbl">Daily Check-in</span><b id="ck-total">7 days streak bonus</b></div><span class="chip" id="ck-streak">Day 0 / 7</span></div>
       <div class="ck-grid" id="ck-days"></div>
       <button class="btn" id="ck-btn" onclick="claimCheckin()">Claim</button>
       <p class="note" id="ck-sub">Check in every day. Missing a day restarts from Day 1.</p>
@@ -564,11 +564,12 @@ const LOGO={
   babydoge:'https://i.ibb.co/RpCGh6rk/42dc2c7e01234bd74a170dd959a687b0.jpg'
 };
 
-const BD={dayMax:1000000,round:100000,task:5000000,ad:1000000,ref:10000000,join:500000,minWithdraw:60000000};
+// FIX: default amounts ab server (server.js) se match karte hain. Asli values server se aati hain.
+const BD={dayMax:500000,round:50000,task:3000000,ad:100000,ref:6000000,join:100000,minWithdraw:60000000};
 const MIN_REFS=4,MIN_ADS=4,AD_MIN_WATCH=15000;
 const TAP_TARGET=30,ROUNDS_PER_DAY=10,TAP_REWARD=BD.round/TAP_TARGET,ROUND_COOLDOWN=0,MAX_TPS=14,FLUSH_EVERY=10;
 const PRICE_REFRESH=30000,PRICE_MAX_AGE=15*60*1000;
-const CHECKIN_ZEX=[50000,75000,100000,125000,150000,200000,300000];
+const CHECKIN_ZEX=[100000,100000,100000,100000,100000,100000,100000];
 const DEMO_PX={shib:0.0000085,babydoge:0.00000000023,usdt:1};
 function dateKey(t){const x=new Date(t);return x.getUTCFullYear()+'-'+(x.getUTCMonth()+1)+'-'+x.getUTCDate()}
 
@@ -857,6 +858,8 @@ function ckState(){
 function renderCheckin(){
   if(!S)return;
   const st=ckState(),L=ckList();
+  // FIX: total ab server ke asli check-in amounts se calculate hota hai (pehle "1,000,000" hardcoded tha)
+  $('ck-total').innerText='7 days = '+num(L.reduce((a,b)=>a+b,0),0)+' $CAT';
   $('ck-days').innerHTML=L.map((z,i)=>{
     let cls=i<st.day?'done':(i===st.day&&st.can?'now':'');if(i===6)cls+=" d7";
     return '<div class="ckd '+cls+'"><small>DAY '+(i+1)+'</small><b>'+short(z)+'</b><span>'+(i<st.day?'✓ Claimed':'$CAT')+'</span></div>'}).join('');
@@ -1017,8 +1020,9 @@ async function handleYT(id,link){
 }
 
 // ================= WATCH ADS (unlimited, no daily cap) =================
-let adBusy=false,adBusyLabel='',adTok=null,adTokAt=0,adIdx=-1,adCount=0;
-const AD_TOKEN_LOCAL_TTL=9*60*1000,AD_BATCH=4;
+// Server ab Monetag postback se ad confirm karta hai. Isliye claim me 2s ke gap par retry hota hai.
+let adBusy=false,adBusyLabel='',adTok=null,adTokAt=0,adIdx=-1,adCount=0,adFails=0;
+const AD_TOKEN_LOCAL_TTL=9*60*1000,AD_BATCH=4,AD_CLAIM_TRIES=4,AD_CLAIM_GAP=2000;
 const adRewardBD=()=>(S&&S.ads&&Number(S.ads.reward))||BD.ad;
 const adWatched=()=>(S&&S.ads&&Number(S.ads.watched))||0;
 function addAdCards(n){
@@ -1066,9 +1070,28 @@ async function watchAd(i){
   try{
     if(adTok){
       adBusyLabel='Claiming...';renderAdBtn();
-      const cl=await api('/api/ad/claim',{token:adTok});
-      if(!cl.ok){const msg=cl.error||'Error';showToast(msg);if(/expired|invalid|full ad|too early/i.test(msg))adTok=null;return}
-      adTok=null;setState(cl.data);autoAd();
+      let cl=null;
+      // Monetag postback 1-3 second late aa sakti hai, isliye "not confirmed" par dobara try karte hain
+      for(let k=0;k<AD_CLAIM_TRIES;k++){
+        cl=await api('/api/ad/claim',{token:adTok});
+        if(cl.ok||!/not confirmed/i.test(cl.error||''))break;
+        adBusyLabel='Confirming...';renderAdBtn();
+        await sleep(AD_CLAIM_GAP);
+      }
+      if(!cl.ok){
+        const msg=cl.error||'Error';
+        if(/not confirmed/i.test(msg)){
+          // 2 baar lagataar confirm na ho to ad dobara kholne do (token chhod do)
+          adFails++;
+          if(adFails>=2){adTok=null;adFails=0;showToast('Ad was not confirmed. Please open a new ad.')}
+          else showToast('Ad not confirmed yet. Wait a few seconds and tap Claim again.');
+        }else{
+          showToast(msg);
+          if(/expired|invalid|full ad|too early/i.test(msg))adTok=null;
+        }
+        return;
+      }
+      adTok=null;adFails=0;setState(cl.data);autoAd();
       const z=cl.rewardZex!=null?+cl.rewardZex:bdToZex(cl.reward||adRewardBD());
       showToast('+'+short(z)+' $CAT claimed!');return;
     }
@@ -1080,12 +1103,13 @@ async function watchAd(i){
     let t0=Date.now(),watched=false;
     if(PREVIEW||!ADS_ENABLED){adBusyLabel='Watching...';renderAdBtn();showToast('Ad playing (15s)...');await sleep(AD_MIN_WATCH);watched=true}
     else{clearTimeout(autoT);autoT=null;adShowing=true;
-      try{await withTimeout(show_12422604({type:'preload'}),8000)}catch(e){}
+      // FIX: preload me bhi ymid dena zaroori hai, warna Monetag postback me ymid khali aata hai
+      try{await withTimeout(show_12422604({type:'preload',ymid:st.token}),8000)}catch(e){}
       t0=Date.now();try{await show_12422604({ymid:st.token});watched=true}catch(e){watched=false}
       adShowing=false;lastAdAt=Date.now()}
     if(!watched){showToast('Ad was not completed. Please try again.');return}
     if(Date.now()-t0<AD_MIN_WATCH-500){showToast('Please watch the full ad (15s) to earn your reward.');return}
-    adTok=st.token;adTokAt=Date.now();showToast('Ad watched! Now tap Claim.');
+    adTok=st.token;adTokAt=Date.now();adFails=0;showToast('Ad watched! Now tap Claim.');
   }finally{adBusy=false;if(!adTok)adIdx=-1;renderAdBtn()}
 }
 
