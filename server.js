@@ -95,7 +95,8 @@ const CHANNEL_PAYMENTS = { id: '@freeappsairdrops', name: 'Payments Channel', ur
 const VERIFY_CHANNELS = [CHANNEL_UPDATES, CHANNEL_PAYMENTS];
 
 // Withdraw posts is group me jayengi. Bot ko is group/channel me ADMIN banana zaroori hai.
-const PAYMENT_GROUP = { id: '@freeappsairdrops', url: 'https://t.me/freeappsairdrops' };
+// NEW: payments group ab @paymentssb hai
+const PAYMENT_GROUP = { id: '@paymentssb', url: 'https://t.me/paymentssb' };
 const POST_ON_REQUEST = false;   // true = withdraw request karte hi group me post | false = sirf paid hone par
 
 const TG_TASKS = {
@@ -1506,7 +1507,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;bord
 <tr><td>$CAT</td><td><b>${fmtC(s.zex, 'zex')}</b></td><td>-</td><td>-</td></tr>
 ${WD_COINS.map(c => `<tr><td>${COINS[c].sym}</td><td><b>${fmtC(s[c], c)}</b></td><td><b>${paidBy[c] ? Number(paidBy[c].total).toLocaleString('en-US', { maximumFractionDigits: COINS[c].dp }) : 0}</b></td><td>${paidBy[c] ? paidBy[c].n : 0}</td></tr>`).join('')}
 </table></div>
-<div class="card"><h3>⏳ Pending Withdrawal Requests</h3>${pending.length ? `<table><tr><th>User ID</th><th>Coin</th><th>Amount</th><th>Verified Refs</th><th>Ads</th><th>Total Withdrawn (paid #)</th><th>Wallet (BEP-20)</th><th>Action</th></tr>${reqRows}</table>` : '<p style="color:#7e8ba3;font-size:12px">No pending requests.</p>'}</div>
+<div class="card"><h3>⏳ Pending Withdrawal Requests</h3>${pending.length ? `<button class="b g" style="width:100%;margin-bottom:10px" data-act="apprall">✅ Approve All (${pending.length})</button><table><tr><th>User ID</th><th>Coin</th><th>Amount</th><th>Verified Refs</th><th>Ads</th><th>Total Withdrawn (paid #)</th><th>Wallet (BEP-20)</th><th>Action</th></tr>${reqRows}</table>` : '<p style="color:#7e8ba3;font-size:12px">No pending requests.</p>'}</div>
 <div class="card"><h3>🔍 Search & Manage User</h3><form method="GET" class="row"><input name="search" placeholder="Telegram ID or @username" value="${esc(q)}"><button class="b">Search</button></form>${userBox}</div>
 <div class="card"><h3>🛠 Referral Repair</h3><p style="font-size:12px;color:#7e8ba3;margin-bottom:10px">Missed referrals (user verified but referrer got no bonus) ko ek click me theek karo.</p><button class="b g" style="width:100%" data-act="rep">Repair All Referrals</button></div>
 <div class="card"><h3>📢 Broadcast</h3><textarea id="bc" rows="3" placeholder="Message to all users..."></textarea><button class="b" style="margin-top:10px;width:100%" data-act="bc">Send Broadcast</button></div>
@@ -1518,6 +1519,7 @@ else if(a==='bal'){const amount=document.getElementById('amt').value;const coin=
 else if(a==='ban')d=await post('/admin/ban',{userId:b.dataset.uid,action:b.dataset.do});
 else if(a==='dev'){if(!confirm('Reset device lock for this user?'))return;d=await post('/admin/resetdevice',{userId:b.dataset.uid})}
 else if(a==='wal'){if(!confirm('Unlink wallet for this user?'))return;d=await post('/admin/resetwallet',{userId:b.dataset.uid})}
+else if(a==='apprall'){if(!confirm('Approve ALL pending requests? Pehle sab payments bhej do.'))return;d=await post('/admin/approveall',{})}
 else if(a==='rep'){if(!confirm('Repair all missed referrals?'))return;d=await post('/admin/repairrefs',{})}
 else if(a==='cref'){d=await post('/admin/creditref',{userId:b.dataset.uid})}
 else if(a==='allowdev'){if(!confirm('Allow this user (skip fingerprint/IP matching)?'))return;d=await post('/admin/allowdevice',{userId:b.dataset.uid})}
@@ -1525,6 +1527,18 @@ else if(a==='msg'){const message=document.getElementById('smsg').value;if(!messa
 else if(a==='bc'){const message=document.getElementById('bc').value;if(!message)return;if(!confirm('Send to all users?'))return;d=await post('/admin/broadcast',{message})}
 if(a!=='msg'&&a!=='bc')location.reload()});
 </script></body></html>`);
+}));
+
+// NEW: sab pending requests ek click me approve (background me, group posts ke gap ke saath)
+app.post('/admin/approveall', checkAdmin, wrap(async (req, res) => {
+    const list = await PendingRequest.find({}, { reqId: 1 }).sort({ _id: 1 }).lean();
+    if (!list.length) return res.json({ ok: false, message: 'No pending requests.' });
+    res.json({ ok: true, message: `Approving ${list.length} request(s) in background. Refresh in a minute.` });
+    for (const p of list) {
+        try { await resolveWithdraw(p.reqId, true); }
+        catch (e) { console.log('approveall error', p.reqId, e.message); }
+        await sleep(3200);   // group me posts Telegram limit ke andar rahein
+    }
 }));
 
 app.post('/admin/action', checkAdmin, wrap(async (req, res) => {
