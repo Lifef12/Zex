@@ -1719,7 +1719,9 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
     const pRisk = await Promise.all(pending.map(r => withdrawRisk(r.userId, r.address).catch(() => ({ level: 'LOW', flags: [], ads24h: 0 }))));
     const cs = c => (COINS[c] ? COINS[c].sym : c);
 
-    const reqRows = pending.map((r, i) => `<tr><td>${esc(r.userId)}</td><td><b>${esc(cs(r.coin))}</b></td><td><b>${fmtC(r.amount, r.coin)}</b></td><td>${pStats[i].refs}</td><td>${pStats[i].ads}</td><td>${esc(paidText(pStats[i].by))} (${pStats[i].paidCount})</td><td><code>${esc(r.address)}</code></td><td>${riskCell(pRisk[i])}</td>
+    const pNames = await User.find({ id: { $in: pending.map(r => r.userId) } }, { id: 1, username: 1 }).lean();
+    const nameOf = new Map(pNames.map(x => [x.id, x.username]));
+    const reqRows = pending.map((r, i) => `<tr><td><b>${esc(nameOf.get(r.userId) || 'User')}</b><br><code>${esc(r.userId)}</code></td><td><b>${esc(cs(r.coin))}</b></td><td><b>${fmtC(r.amount, r.coin)}</b></td><td>${pStats[i].refs}</td><td>${pStats[i].ads}</td><td>${esc(paidText(pStats[i].by))} (${pStats[i].paidCount})</td><td><code>${esc(r.address)}</code></td><td>${riskCell(pRisk[i])}</td>
 <td><button class="b g" data-act="req" data-do="approve" data-id="${esc(r.reqId)}">Approve</button> <button class="b r" data-act="req" data-do="reject" data-id="${esc(r.reqId)}">Reject</button> <button class="b r" data-act="blk" data-uid="${esc(r.userId)}">Block</button></td></tr>`).join('');
 
     let userBox = '';
