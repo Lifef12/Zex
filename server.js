@@ -497,6 +497,8 @@ function rl(key, max, win) {
 const nonces = new Map();
 const guardAt = new Map();
 const meCheckAt = new Map();
+// FIX (SPEED): device check ka result 10 minute cache hota hai -> har request par 3 DB queries nahi chalti
+const devOkAt = new Map();
 const NONCE_TTL = 20 * 60 * 1000;
 
 setInterval(() => {
@@ -505,6 +507,7 @@ setInterval(() => {
     for (const [k, t] of nonces) if (t < now) nonces.delete(k);
     for (const [k, t] of guardAt) if (now - t > 3600000) guardAt.delete(k);
     for (const [k, t] of meCheckAt) if (now - t > 3600000) meCheckAt.delete(k);
+    for (const [k, t] of devOkAt) if (now - t > 3600000) devOkAt.delete(k);
     for (const [k, e] of memCache) if (now - e.t > 120000) memCache.delete(k);
 }, 60000).unref();
 
@@ -708,7 +711,11 @@ function displayName(u) { return u.username ? `@${u.username}` : (u.first_name |
 async function auth(req, res, next) {
     try {
         if (!dbReady()) return res.status(503).json({ ok: false, error: 'DB not ready (503)' });
-        if (!rl('ip:' + req.ip, 600, 60000)) return res.status(429).json({ ok: false, error: 'Too many requests. Please slow down.' });
+        // FIX: IP limit 600 -> 3000 (mobile networks par kai users ek IP share karte hain) + log
+        if (!rl('ip:' + req.ip, 3000, 60000)) {
+            console.log('RATE LIMIT ip', req.ip);
+            return res.status(429).json({ ok: false, error: 'Too many requests. Please slow down.' });
+        }
 
         const u = validateInitData(req.headers['x-init-data']);
         if (!u || !u.id) return res.status(401).json({ ok: false, error: 'Please open via bot.' });
@@ -746,16 +753,23 @@ async function auth(req, res, next) {
         if (user.isBanned) return res.status(403).json({ ok: false, banned: true, error: 'Your account is banned.' });
 
         if (DEVICE_LOCK) {
-            const dev = await deviceConflict(
-                id,
-                String(req.headers['x-device-id'] || '').trim(),
-                String(req.headers['x-device-fp'] || '').trim().slice(0, 64),
-                String(req.headers['x-device-fp2'] || '').trim().slice(0, 64),
-                normIp(req.ip),
-                !!user.deviceOk
-            );
-            if (dev === 'conflict') return res.status(403).json({ ok: false, code: 'MULTI_ACCOUNT', error: 'Multiple account detected. Only one account per device is allowed.' });
-            if (dev === 'missing') return res.status(400).json({ ok: false, error: 'Please reopen the app from the bot.' });
+            // FIX (SPEED): device check har 10 minute me sirf ek baar (pehle har request par 3 DB queries)
+            const did = String(req.headers['x-device-id'] || '').trim();
+            const ck = id + ':' + did;
+            if (Date.now() - (devOkAt.get(ck) || 0) > 10 * 60 * 1000) {
+                const dev = await deviceConflict(
+                    id,
+                    did,
+                    String(req.headers['x-device-fp'] || '').trim().slice(0, 64),
+                    String(req.headers['x-device-fp2'] || '').trim().slice(0, 64),
+                    normIp(req.ip),
+                    !!user.deviceOk
+                );
+                if (dev === 'conflict') return res.status(403).json({ ok: false, code: 'MULTI_ACCOUNT', error: 'Multiple account detected. Only one account per device is allowed.' });
+                if (dev === 'missing') return res.status(400).json({ ok: false, error: 'Please reopen the app from the bot.' });
+                if (devOkAt.size > 50000) devOkAt.clear();
+                devOkAt.set(ck, Date.now());
+            }
         }
         // Bot / script User-Agent: pehli request par auto block (Telegram WebView ko nahi chhedta)
         const uaSig = AF.uaSignal(req.headers['user-agent']);
@@ -1229,8 +1243,8 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
         const token = crypto.randomBytes(16).toString('hex');
         const txId = 'tx_' + crypto.randomBytes(8).toString('hex');
         await AdSession.create({ token, txId, userId: u.id, status: 'OPEN', startedAt: Date.now(), reward: AD_REWARD, ip: normIp(req.ip), ua: String(req.headers['user-agent'] || '').slice(0, 200) });
-        // purana adTok field bhi update (compat)
-        await User.updateOne({ id: u.id }, { $set: { adTok: token, adTokAt: Date.now(), adOk: false } });
+        // FIX (SPEED): purana adTok field (compat) ab background me update hota hai - user ko intezar nahi karna
+        User.updateOne({ id: u.id }, { $set: { adTok: token, adTokAt: Date.now(), adOk: false } }).catch(() => {});
         return { token, txId };
     });
     if (out.sec) return res.status(403).json({ ok: false, ...secReply(out.sec) });
@@ -1893,6 +1907,8 @@ app.post('/admin/ban', checkAdmin, wrap(async (req, res) => {
 
 app.post('/admin/resetdevice', checkAdmin, wrap(async (req, res) => {
     const r = await Device.deleteMany({ userId: String(req.body.userId) });
+    // cache bhi saaf karo taake naya device foran check ho
+    for (const k of devOkAt.keys()) if (k.startsWith(String(req.body.userId) + ':')) devOkAt.delete(k);
     res.json({ ok: true, message: `Device lock reset (${r.deletedCount} device removed).` });
 }));
 
@@ -1905,6 +1921,7 @@ app.post('/admin/resetwallet', checkAdmin, wrap(async (req, res) => {
 app.post('/admin/allowdevice', checkAdmin, wrap(async (req, res) => {
     const u = await User.findOneAndUpdate({ id: String(req.body.userId) }, { $set: { deviceOk: true } }, { new: true });
     if (!u) return res.json({ ok: false, message: 'User not found' });
+    for (const k of devOkAt.keys()) if (k.startsWith(String(req.body.userId) + ':')) devOkAt.delete(k);
     res.json({ ok: true, message: 'Device allowed. User can open the app again.' });
 }));
 
