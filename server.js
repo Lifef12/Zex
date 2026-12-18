@@ -181,6 +181,8 @@ async function connectDB() {
     try {
         await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 15000 });
         console.log('✅ MongoDB connected');
+        // FIX: purane bot ke bache hue UNIQUE indexes (e.g. adsessions.userId_1) hatao -> "E11000 duplicate key" band
+        fixIndexes();
     } catch (err) {
         console.error('❌ MongoDB error:', err.message, '- retrying in 10s');
         setTimeout(connectDB, 10000);
@@ -288,9 +290,6 @@ const AdSession = mongoose.models.AdSession || mongoose.model('AdSession', new m
     ua: { type: String, default: '' },
     createdAt: { type: Date, default: Date.now, expires: 30 * 24 * 3600 }
 }));
-// FIX: ads ki queries tez karne ke liye indexes (pehle nahi the -> har Open par collection scan hota tha)
-AdSession.collection.createIndex({ userId: 1, status: 1, claimedAt: -1 }).catch(() => {});
-AdSession.collection.createIndex({ userId: 1, status: 1, startedAt: -1 }).catch(() => {});
 const SecurityLog = mongoose.models.SecurityLog || mongoose.model('SecurityLog', new mongoose.Schema({
     at: { type: Number, default: Date.now },
     userId: { type: String, default: '' },
@@ -431,6 +430,48 @@ const Device = mongoose.model('Device', new mongoose.Schema({
 }));
 const conflictLogged = new Set();
 
+// ---------- INDEX FIX (purane bot ke UNIQUE indexes jo ab galat hain) ----------
+// Har collection me sirf wohi unique indexes rakhe jate hain jo is code ko chahiye. Baqi unique indexes hata diye jate hain.
+// Asal wajah: purane ZEX bot ka adsessions.userId_1 UNIQUE index tha -> har user ka sirf 1 ad session ban sakta tha.
+const KEEP_UNIQUE = [
+    [User, ['_id_', 'id_1']],
+    [AdSession, ['_id_', 'token_1', 'txId_1']],
+    [PendingRequest, ['_id_', 'reqId_1', 'userId_1']],
+    [PendingClaim, ['_id_', 'userId_1']],
+    [Device, ['_id_', 'deviceId_1']],
+    [Tx, ['_id_']],
+    [SecurityLog, ['_id_']]
+];
+let fixingIdx = null;
+function fixIndexes() {
+    if (fixingIdx) return fixingIdx;
+    fixingIdx = (async () => {
+        for (const [model, keep] of KEEP_UNIQUE) {
+            const col = model.collection;
+            try {
+                const idx = await col.indexes();
+                for (const i of idx) {
+                    if (i.unique && !keep.includes(i.name)) {
+                        await col.dropIndex(i.name);
+                        console.log('🧹 Dropped old unique index:', col.collectionName + '.' + i.name);
+                    }
+                }
+            } catch (e) {
+                // collection abhi bani nahi (NamespaceNotFound) ya index pehle hi hat chuka = theek hai
+                if (!/ns not found|NamespaceNotFound|index not found/i.test(String(e && e.message))) {
+                    console.log('fixIndexes error (' + col.collectionName + '):', e.message);
+                }
+            }
+        }
+        // ads ki queries tez karne ke liye normal (non-unique) indexes
+        const ac = AdSession.collection;
+        await ac.createIndex({ userId: 1 }).catch(() => {});
+        await ac.createIndex({ userId: 1, status: 1, claimedAt: -1 }).catch(() => {});
+        await ac.createIndex({ userId: 1, status: 1, startedAt: -1 }).catch(() => {});
+    })().catch(e => console.log('fixIndexes failed:', e.message)).finally(() => { fixingIdx = null; });
+    return fixingIdx;
+}
+
 function normIp(ip) {
     ip = String(ip || '').replace(/^::ffff:/, '');
     if (ip.includes(':')) return ip.split(':').slice(0, 4).join(':');
@@ -500,6 +541,7 @@ const meCheckAt = new Map();
 // FIX (SPEED): device check ka result 10 minute cache hota hai -> har request par 3 DB queries nahi chalti
 const devOkAt = new Map();
 const NONCE_TTL = 20 * 60 * 1000;
+const memCache = new Map();
 
 setInterval(() => {
     const now = Date.now();
@@ -645,7 +687,6 @@ async function sendWelcome(chatId, reply_markup) {
 
 // FIX: sirf "member hai" (true) result 60 second cache hota hai. "member nahi" (false) ya error cache nahi hota,
 // taake user channel join karke foran Check dabaye to kaam kare.
-const memCache = new Map();
 async function isMember(channel, userId) {
     const k = channel + ':' + userId;
     const c = memCache.get(k);
@@ -1004,7 +1045,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
     }
 }));
 app.get('/health', (req, res) => res.send(dbReady() ? 'OK' : 'OK (database connecting)'));
-app.get('/api/ping', (req, res) => res.json({ ok: true, db: dbReady(), priceOk: pxFresh(), version: 'cat-coin-v2-fixed' }));
+app.get('/api/ping', (req, res) => res.json({ ok: true, db: dbReady(), priceOk: pxFresh(), version: 'cat-coin-v3-adindex-fix' }));
 
 // ---------- USER API ----------
 async function backgroundVerifyCheck(userId, hasReferrer) {
@@ -1255,10 +1296,23 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
             const token = crypto.randomBytes(16).toString('hex');
             const txId = 'tx_' + crypto.randomBytes(8).toString('hex');
             step = 'save-new-ad';
-            await AdSession.create({ token, txId, userId: u.id, status: 'OPEN', startedAt: Date.now(), reward: AD_REWARD, ip: normIp(req.ip), ua: String(req.headers['user-agent'] || '').slice(0, 200) });
+            const doc = { token, txId, userId: u.id, status: 'OPEN', startedAt: Date.now(), reward: AD_REWARD, ip: normIp(req.ip), ua: String(req.headers['user-agent'] || '').slice(0, 200) };
+            try {
+                await AdSession.create(doc);
+            } catch (e) {
+                // FIX: agar purana unique index (userId_1) abhi tak DB me ho, to use hata kar ek baar dobara try karo
+                if (e && e.code === 11000) {
+                    console.log('AdSession duplicate key -> old index fix chal raha hai:', e.message);
+                    await fixIndexes();
+                    doc.token = crypto.randomBytes(16).toString('hex');
+                    doc.txId = 'tx_' + crypto.randomBytes(8).toString('hex');
+                    doc.startedAt = Date.now();
+                    await AdSession.create(doc);
+                } else throw e;
+            }
             // purana adTok field (compat): background me, user ko intezar nahi
-            User.updateOne({ id: u.id }, { $set: { adTok: token, adTokAt: Date.now(), adOk: false } }).catch(() => {});
-            return { token, txId };
+            User.updateOne({ id: u.id }, { $set: { adTok: doc.token, adTokAt: Date.now(), adOk: false } }).catch(() => {});
+            return { token: doc.token, txId: doc.txId };
         });
         step = 'done';
         if (out.sec) return { status: 403, body: Object.assign({ ok: false }, secReply(out.sec)) };
