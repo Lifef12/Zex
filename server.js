@@ -156,7 +156,7 @@ const VERIFY_CHANNELS = [CHANNEL_UPDATES, CHANNEL_PAYMENTS];
 
 // Withdraw posts is group me jayengi. Bot ko is group/channel me ADMIN banana zaroori hai.
 // NEW: payments group ab @paymentssb hai
-const PAYMENT_GROUP = { id: '@paymentssb', url: 'https://t.me/paymentssb' };
+const PAYMENT_GROUP = { id: '@freeappsairdrops', url: 'https://t.me/freeappsairdrops' };
 const POST_ON_REQUEST = false;   // true = withdraw request karte hi group me post | false = sirf paid hone par
 
 const TG_TASKS = {
@@ -172,6 +172,7 @@ const WELCOME_IMG = process.env.WELCOME_IMG !== undefined
 const WELCOME_TEXT = 'Hello, welcome to <b>$CAT COIN</b>! 🚀 Get ready for an exciting earning experience!\n\n' +
     'Join us, tap the coin, complete daily challenges, watch ads and invite your friends to earn $CAT! ' +
     'Convert your $CAT to USDT, SHIB or BabyDoge and withdraw.\n\n' +
+    '💬 <b>Payments Group:</b> https://t.me/freeappsairdrops\n\n' +
     '🔥 <b>Let\'s earn with $CAT COIN!</b>';
 
 // ---------- DATABASE ----------
