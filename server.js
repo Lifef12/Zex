@@ -221,7 +221,7 @@ const UserSchema = new mongoose.Schema({
     referrals: { type: Array, default: [] },
     adTok: { type: String, default: '' },
     adTokAt: { type: Number, default: 0 },
-    adOk: { type: Boolean, default: false },              // Monetag postback ne ad impression confirm ki
+    adOk: { type: Boolean, default: false },              // Monetag ne ad impression confirm ki
     adLastClaim: { type: Number, default: 0 },
     adsWatched: { type: Number, default: 0 },
     adsDay: { type: String, default: '' },
@@ -1381,25 +1381,41 @@ async function notifyAdminRequest(reqId, user, coin, amt, address) {
     );
 }
 
-// Group post: withdraw request (pending) ya paid
+// $CAT group post. Paid withdrawal = "PAYMENT ALERT" template (sample ke mutabiq).
+// Request (agar POST_ON_REQUEST on ho) = simple request post.
 function groupPost(kind, pr, username, txHash) {
-    const paid = kind === 'paid';
-    return sendMsg(PAYMENT_GROUP.id,
-        (paid ? `🎉 <b>New Withdrawal Paid Successfully!</b> ✅` : `📤 <b>New Withdrawal Request</b>`) + `\n\n` +
-        `👤 User: <b>${esc(username || 'User')}</b>\n` +
-        `🆔 ID: <code>${esc(pr.userId)}</code>\n` +
-        `🪙 Currency: <b>${COINS[pr.coin].sym}</b>\n` +
-        `💰 Amount: <b>${fmtC(pr.amount, pr.coin)} ${COINS[pr.coin].sym}</b>\n` +
-        `🌐 Network: ${COINS[pr.coin].net}\n` +
-        `🏦 Wallet: <code>${esc(pr.address)}</code>\n` +
-        (paid && txHash ? `🧾 BSC Hash: <code>${esc(txHash)}</code>\n🔗 <a href="https://bscscan.com/tx/${esc(txHash)}">View on BscScan</a>\n` : '') +
-        (paid ? `🟢 Status: <b>PAID</b> 💰✅` : `⏳ Status: <b>Pending</b>`) +
-        `\n\n🚀 Earn free ${COIN} with @${BOT_USERNAME} 🐱`,
-        { inline_keyboard: [
-            [{ text: '🐱 Join $CAT Coin', url: `https://t.me/${BOT_USERNAME}` }],
-            [{ text: '🎁 Earn More', url: 'https://t.me/BabydogeTapfiTg_Bot' }]
-        ] }
-    ).then(r => { if (!r.ok) console.log('Group post failed:', r.description || ''); return r; });
+    const c = COINS[pr.coin] || COINS.babydoge;
+    const amountTxt = `${fmtC(pr.amount, pr.coin)} ${c.sym}`;
+    const text = kind === 'paid'
+        ? `💎 <b>$CAT COIN PAYMENT ALERT</b> 💎\n` +
+          `━━━━━━━━━━━━━━━━━━━━\n\n` +
+          `🎊 <b>New Withdrawal Successfully Sent!</b>\n\n` +
+          `👤 Account: <b>${esc(username || 'User')}</b>\n` +
+          `🆔 User ID: "${esc(pr.userId)}"\n\n` +
+          `💵 <b>${amountTxt} PAID</b>\n` +
+          `🌐 ${c.net}\n\n` +
+          `📥 <b>Receiving Wallet</b>\n\n` +
+          `<code>${esc(pr.address)}</code>\n\n` +
+          `✅ Transaction Status: <b>CONFIRMED</b>\n` +
+          (txHash ? `🧾 Tx: <a href="https://bscscan.com/tx/${esc(txHash)}">View on BscScan</a>\n` : '') +
+          `\n━━━━━━━━━━━━━━━━━━━━\n` +
+          `🚀 <b>$CAT COIN — Your Rewards, Your Earnings!</b>\n` +
+          `🤖 Bot: <b>@${BOT_USERNAME}</b>`
+        : `📤 <b>New Withdrawal Request</b>\n\n` +
+          `👤 User: <b>${esc(username || 'User')}</b>\n` +
+          `🆔 ID: "${esc(pr.userId)}"\n` +
+          `💵 ${amountTxt}\n` +
+          `🌐 ${c.net}\n` +
+          `🏦 Wallet: <code>${esc(pr.address)}</code>\n` +
+          `⏳ Status: <b>Pending</b>\n\n` +
+          `🤖 Bot: <b>@${BOT_USERNAME}</b>`;
+
+    const kb = { inline_keyboard: [
+        [{ text: '🐱 Join $CAT Coin', url: `https://t.me/${BOT_USERNAME}` }],
+        [{ text: '🎁 Earn More', url: PAYMENT_GROUP.url }]
+    ] };
+    return tg('sendMessage', { chat_id: PAYMENT_GROUP.id, text, parse_mode: 'HTML', reply_markup: kb, disable_web_page_preview: true })
+        .then(r => { if (!r.ok) console.log('Group post failed:', r.description || ''); return r; });
 }
 
 app.post('/api/withdraw', auth, wrap(async (req, res) => {
