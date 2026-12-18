@@ -1208,48 +1208,79 @@ async function adClaimDiagnose(u, tok, now, req) {
 
 app.post('/api/ad/start', auth, wrap(async (req, res) => {
     const u = req.user;
-    if (!u.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
-    const sg = secGate(u, 'ads');
-    if (sg) return res.status(403).json({ ok: false, ...sg });
-    if (!rl('adstart:' + u.id, 8, 60000)) return res.json({ ok: false, error: 'Too many attempts. Please wait a minute.' });
-    const ua = await secUaCheck(u, req);
-    if (ua === 'BLOCKED' || ua === 'RESTRICTED') return res.status(403).json({ ok: false, ...secReply(ua) });
-    // FIX: cached guard (5 min) - har Open par Telegram ko live call nahi jati
-    const guard = await guardCached(u);
-    if (guard) return res.json({ ok: false, error: guard });
+    let step = 'begin';
+    // FIX: pura kaam 12 second ke andar khatam hona chahiye. Warna app ko saaf wajah (kis step par atka) bata di jati hai.
+    const run = async () => {
+        if (!u.isVerified) return { body: { ok: false, error: 'Please verify channels first.' } };
+        const sg = secGate(u, 'ads');
+        if (sg) return { status: 403, body: Object.assign({ ok: false }, sg) };
+        if (!rl('adstart:' + u.id, 8, 60000)) return { body: { ok: false, error: 'Too many attempts. Please wait a minute.' } };
+        step = 'ua-check';
+        const ua = await secUaCheck(u, req);
+        if (ua === 'BLOCKED' || ua === 'RESTRICTED') return { status: 403, body: Object.assign({ ok: false }, secReply(ua)) };
+        step = 'channel-check';
+        const guard = await guardCached(u);
+        if (guard) return { body: { ok: false, error: guard } };
 
-    const now = Date.now();
-    const out = await withLock('adst:' + u.id, async () => {
-        // Ek waqt me sirf ek ad. Pichla ad 15s se pehle wapas = khatam (reopen). 15s guzar gaye = pehle Claim zaroori.
-        const open = await AdSession.findOne({ userId: u.id, status: 'OPEN' }).lean();
-        if (open) {
-            const age = now - open.startedAt;
-            if (age < AD_MIN_WATCH_MS) {
-                await AdSession.updateMany({ userId: u.id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
-            } else if (age < AD_TOKEN_TTL_MS) {
-                return { error: 'Please tap Claim on your current ad first.' };
-            } else {
-                await AdSession.updateMany({ userId: u.id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
+        const now = Date.now();
+        step = 'waiting-lock';
+        const out = await withLock('adst:' + u.id, async () => {
+            step = 'find-open-ad';
+            // Ek waqt me sirf ek ad. Pichla ad 15s se pehle wapas = khatam (reopen). 15s guzar gaye = pehle Claim zaroori.
+            const open = await AdSession.findOne({ userId: u.id, status: 'OPEN' }).lean();
+            if (open) {
+                const age = now - open.startedAt;
+                if (age < AD_MIN_WATCH_MS) {
+                    step = 'expire-old-ad';
+                    await AdSession.updateMany({ userId: u.id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
+                } else if (age < AD_TOKEN_TTL_MS) {
+                    return { error: 'Please tap Claim on your current ad first.' };
+                } else {
+                    step = 'expire-old-ad';
+                    await AdSession.updateMany({ userId: u.id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
+                }
             }
-        }
-        const hourN = await AdSession.countDocuments({ userId: u.id, status: 'CLAIMED', claimedAt: { $gt: now - 3600e3 } });
-        if (hourN >= AD_MAX_PER_HOUR) return { error: 'Ad limit reached for this hour. Please try again later.' };
-        const dayN = await AdSession.countDocuments({ userId: u.id, status: 'CLAIMED', claimedAt: { $gt: now - 86400e3 } });
-        if (dayN >= AD_MAX_PER_DAY) return { error: 'Daily ad limit reached. Please come back tomorrow.' };
-        if (u.adLastClaim && now - Number(u.adLastClaim) < AD_NEXT_MIN_MS) {
-            const fa = await secRecord(u.id, 'FAST_AD_CYCLE', AF.W.FAST_AD_CYCLE, { ip: normIp(req.ip), reason: 'next ad opened ' + (now - Number(u.adLastClaim)) + 'ms after claim' });
-            if (fa === 'BLOCKED' || fa === 'RESTRICTED') return { sec: fa };
-        }
-        const token = crypto.randomBytes(16).toString('hex');
-        const txId = 'tx_' + crypto.randomBytes(8).toString('hex');
-        await AdSession.create({ token, txId, userId: u.id, status: 'OPEN', startedAt: Date.now(), reward: AD_REWARD, ip: normIp(req.ip), ua: String(req.headers['user-agent'] || '').slice(0, 200) });
-        // FIX (SPEED): purana adTok field (compat) ab background me update hota hai - user ko intezar nahi karna
-        User.updateOne({ id: u.id }, { $set: { adTok: token, adTokAt: Date.now(), adOk: false } }).catch(() => {});
-        return { token, txId };
-    });
-    if (out.sec) return res.status(403).json({ ok: false, ...secReply(out.sec) });
-    if (out.error) return res.json({ ok: false, error: out.error });
-    res.json({ ok: true, token: out.token, txId: out.txId, reward: AD_REWARD / U, minWatch: AD_MIN_WATCH_MS });
+            step = 'count-limits';
+            const [hourN, dayN] = await Promise.all([
+                AdSession.countDocuments({ userId: u.id, status: 'CLAIMED', claimedAt: { $gt: now - 3600e3 } }),
+                AdSession.countDocuments({ userId: u.id, status: 'CLAIMED', claimedAt: { $gt: now - 86400e3 } })
+            ]);
+            if (hourN >= AD_MAX_PER_HOUR) return { error: 'Ad limit reached for this hour. Please try again later.' };
+            if (dayN >= AD_MAX_PER_DAY) return { error: 'Daily ad limit reached. Please come back tomorrow.' };
+            if (u.adLastClaim && now - Number(u.adLastClaim) < AD_NEXT_MIN_MS) {
+                step = 'fast-cycle-check';
+                const fa = await secRecord(u.id, 'FAST_AD_CYCLE', AF.W.FAST_AD_CYCLE, { ip: normIp(req.ip), reason: 'next ad opened ' + (now - Number(u.adLastClaim)) + 'ms after claim' });
+                if (fa === 'BLOCKED' || fa === 'RESTRICTED') return { sec: fa };
+            }
+            const token = crypto.randomBytes(16).toString('hex');
+            const txId = 'tx_' + crypto.randomBytes(8).toString('hex');
+            step = 'save-new-ad';
+            await AdSession.create({ token, txId, userId: u.id, status: 'OPEN', startedAt: Date.now(), reward: AD_REWARD, ip: normIp(req.ip), ua: String(req.headers['user-agent'] || '').slice(0, 200) });
+            // purana adTok field (compat): background me, user ko intezar nahi
+            User.updateOne({ id: u.id }, { $set: { adTok: token, adTokAt: Date.now(), adOk: false } }).catch(() => {});
+            return { token, txId };
+        });
+        step = 'done';
+        if (out.sec) return { status: 403, body: Object.assign({ ok: false }, secReply(out.sec)) };
+        if (out.error) return { body: { ok: false, error: out.error } };
+        return { body: { ok: true, token: out.token, txId: out.txId, reward: AD_REWARD / U, minWatch: AD_MIN_WATCH_MS } };
+    };
+
+    let result;
+    try {
+        result = await Promise.race([
+            run(),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 12000))
+        ]);
+    } catch (e) {
+        console.log('AD START FAILED at step [' + step + ']:', (e && e.stack) || e);
+        // Dhyan: is message me "server" / "network" / "HTTP 5xx" jaise lafz nahi, taake app asli wajah dikhaye.
+        const why = (e && e.message === 'TIMEOUT')
+            ? 'Ad start is slow (stuck at: ' + step + '). Please try again.'
+            : 'Ad start failed at ' + step + ': ' + String((e && e.message) || e).replace(/server|network/gi, 'srv').slice(0, 140);
+        return res.json({ ok: false, error: why });
+    }
+    res.status(result.status || 200).json(result.body);
 }));
 
 app.post('/api/ad/claim', auth, wrap(async (req, res) => {
