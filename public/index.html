@@ -431,7 +431,7 @@ background:linear-gradient(180deg,var(--a),var(--b));box-shadow:inset 0 2px 0 rg
   <!-- ================= WATCH ADS ================= -->
   <section id="tab-ads" class="tab">
     <div class="h1">Watch Ads</div>
-    <p class="sub">Open an ad, watch it fully &amp; come back to claim <b class="rw-ad-n">—</b>. <b>Unlimited</b> ads every day!</p>
+    <p class="sub">Open an ad, watch it fully (15 seconds) &amp; come back to claim <b class="rw-ad-n">—</b>. If you come back early, open the ad again. <b>Unlimited</b> ads every day!</p>
     <div class="card">
       <div class="stat" style="padding-top:0"><span>Ads watched today</span><b id="ad-today">0</b></div>
       <div class="stat"><span>Total ads watched</span><b id="ad-total">0</b></div>
@@ -1020,11 +1020,14 @@ async function handleYT(id,link){
 }
 
 // ================= WATCH ADS (unlimited, no daily cap) =================
-// Server ab Monetag postback se ad confirm karta hai. Isliye claim me 2s ke gap par retry hota hai.
-let adBusy=false,adBusyLabel='',adTok=null,adTokAt=0,adIdx=-1,adCount=0,adFails=0;
+// FLOW: Open -> ad dekho (kam az kam 15 second) -> Claim -> phir agla ad.
+//  * 15s se pehle wapas aaye => claim nahi, "Open again" dikhta hai.
+//  * Server error / network issue par app khud dobara try karta hai (token bacha rehta hai).
+let adBusy=false,adBusyLabel='',adTok=null,adTokAt=0,adIdx=-1,adCount=0,adFails=0,adEarlyIdx=-1;
 const AD_TOKEN_LOCAL_TTL=9*60*1000,AD_BATCH=4,AD_CLAIM_TRIES=4,AD_CLAIM_GAP=2000;
 const adRewardBD=()=>(S&&S.ads&&Number(S.ads.reward))||BD.ad;
 const adWatched=()=>(S&&S.ads&&Number(S.ads.watched))||0;
+const AD_RETRY_RE=/not confirmed|server error|server is|network error|busy|waking|starting|HTTP \d+/i;
 function addAdCards(n){
   const box=$('ad-list');let h='';
   for(let k=0;k<n;k++){const i=adCount++;
@@ -1041,6 +1044,8 @@ function adFill(){
 window.addEventListener('scroll',adFill,{passive:true});
 function renderAdBtn(){
   if(adCount===0)addAdCards(AD_BATCH+2);
+  // Server pe 15s+ purana khula ad ho (app band/reload hua) to Claim wapas dikha do
+  if(!adBusy&&!adTok&&S&&S.openAd&&S.openAd.token&&S.openAd.ready){adTok=S.openAd.token;adTokAt=Date.now();adIdx=0;adEarlyIdx=-1}
   const w=adWatched(),rz=bdToZex(adRewardBD());
   $('ad-total').innerText=num(w,0);
   $('ad-today').innerText=(S&&S.ads&&S.ads.today!=null)?num(S.ads.today,0):'—';
@@ -1054,6 +1059,7 @@ function renderAdBtn(){
     let text,cls='ad-btn',dis=false,hint;
     if(adBusy){if(i===adIdx){text=adBusyLabel;dis=true;cls+=' off';hint='Please wait...'}else{text='Locked';dis=true;cls+=' off';hint='Finish the current ad first.'}}
     else if(adTok){if(i===adIdx){text='Claim';cls+=' claim';hint='Ad watched ✓ Tap Claim to get your reward!'}else{text='Locked';dis=true;cls+=' off';hint='Claim your watched ad first.'}}
+    else if(i===adEarlyIdx){text='Open again ›';hint='⚠️ You came back before 15 seconds. Open the ad again and watch it fully.'}
     else{text='Open ›';hint='Watch the full ad (15s) & come back to claim.'}
     if(b.innerText!==text)b.innerText=text;if(b.className!==cls)b.className=cls;b.disabled=dis;
     const h=$('adh-'+i);if(h.innerText!==hint)h.innerText=hint;
@@ -1068,14 +1074,15 @@ async function watchAd(i){
   if(adTok&&i!==adIdx)return;
   adBusy=true;adIdx=i;
   try{
+    // ---------- CLAIM ----------
     if(adTok){
       adBusyLabel='Claiming...';renderAdBtn();
       let cl=null;
-      // Monetag postback 1-3 second late aa sakti hai, isliye "not confirmed" par dobara try karte hain
+      // Monetag postback late ho ya server ek baar atak jaye: kuch second ruk kar dobara try (token wahi rehta hai)
       for(let k=0;k<AD_CLAIM_TRIES;k++){
         cl=await api('/api/ad/claim',{token:adTok});
-        if(cl.ok||!/not confirmed/i.test(cl.error||''))break;
-        adBusyLabel='Confirming...';renderAdBtn();
+        if(cl.ok||!AD_RETRY_RE.test(cl.error||''))break;
+        adBusyLabel=/not confirmed/i.test(cl.error||'')?'Confirming...':'Retrying...';renderAdBtn();
         await sleep(AD_CLAIM_GAP);
       }
       if(!cl.ok){
@@ -1083,32 +1090,50 @@ async function watchAd(i){
         if(/not confirmed/i.test(msg)){
           // 2 baar lagataar confirm na ho to ad dobara kholne do (token chhod do)
           adFails++;
-          if(adFails>=2){adTok=null;adFails=0;showToast('Ad was not confirmed. Please open a new ad.')}
+          if(adFails>=2){adTok=null;adFails=0;adEarlyIdx=i;showToast('Ad was not confirmed. Please open the ad again.')}
           else showToast('Ad not confirmed yet. Wait a few seconds and tap Claim again.');
+        }else if(/server error|server is|network error|busy|waking|starting|HTTP \d+/i.test(msg)){
+          // Token bacha rehta hai: user Claim dobara dabaye
+          showToast('Server is busy. Your ad is saved. Tap Claim again in a few seconds.');
+        }else if(/full ad|too early|closed too early/i.test(msg)){
+          adTok=null;adEarlyIdx=i;
+          showToast('Ad closed too early. No reward. Open the ad again and watch the full 15 seconds.');
         }else{
           showToast(msg);
-          if(/expired|invalid|full ad|too early/i.test(msg))adTok=null;
+          if(/expired|invalid/i.test(msg)){adTok=null;adEarlyIdx=i}
         }
         return;
       }
-      adTok=null;adFails=0;setState(cl.data);autoAd();
+      adTok=null;adFails=0;adEarlyIdx=-1;setState(cl.data);autoAd();
       const z=cl.rewardZex!=null?+cl.rewardZex:bdToZex(cl.reward||adRewardBD());
-      showToast('+'+short(z)+' $CAT claimed!');return;
+      showToast('+'+short(z)+' $CAT claimed! Next ad is ready.');return;
     }
+    // ---------- OPEN ----------
     const sdk=ADS_ENABLED&&typeof show_12422604==='function';
     if(ADS_ENABLED&&!sdk&&!PREVIEW){showToast('Ad not available. Try again later.');return}
+    adEarlyIdx=-1;
     adBusyLabel='Loading...';renderAdBtn();
-    const st=await api('/api/ad/start',{});
-    if(!st.ok){showToast(st.error||'Error');return}
-    let t0=Date.now(),watched=false;
+    const st=await api('/api/ad/start',{},2);
+    if(!st.ok){
+      const em=st.error||'Error';
+      showToast(/server error|server is|network error|HTTP \d+/i.test(em)?'Server is busy. Please try again in a few seconds.':em);
+      return;
+    }
+    const tStart=Date.now();   // server ne yahin se 15 second ginna shuru kiya
+    let watched=false;
     if(PREVIEW||!ADS_ENABLED){adBusyLabel='Watching...';renderAdBtn();showToast('Ad playing (15s)...');await sleep(AD_MIN_WATCH);watched=true}
     else{clearTimeout(autoT);autoT=null;adShowing=true;
       // FIX: preload me bhi ymid dena zaroori hai, warna Monetag postback me ymid khali aata hai
       try{await withTimeout(show_12422604({type:'preload',ymid:st.token}),8000)}catch(e){}
-      t0=Date.now();try{await show_12422604({ymid:st.token});watched=true}catch(e){watched=false}
+      try{await show_12422604({ymid:st.token});watched=true}catch(e){watched=false}
       adShowing=false;lastAdAt=Date.now()}
-    if(!watched){showToast('Ad was not completed. Please try again.');return}
-    if(Date.now()-t0<AD_MIN_WATCH-500){showToast('Please watch the full ad (15s) to earn your reward.');return}
+    if(!watched){adEarlyIdx=i;showToast('Ad was not completed. Open the ad again.');return}
+    // 15 second se pehle wapas aaya: claim nahi, dobara Open karna hoga
+    if(Date.now()-tStart<AD_MIN_WATCH){
+      adEarlyIdx=i;
+      showToast('You came back before 15 seconds. Open the ad again and watch it fully.');
+      return;
+    }
     adTok=st.token;adTokAt=Date.now();adFails=0;showToast('Ad watched! Now tap Claim.');
   }finally{adBusy=false;if(!adTok)adIdx=-1;renderAdBtn()}
 }
