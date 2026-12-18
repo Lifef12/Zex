@@ -288,6 +288,9 @@ const AdSession = mongoose.models.AdSession || mongoose.model('AdSession', new m
     ua: { type: String, default: '' },
     createdAt: { type: Date, default: Date.now, expires: 30 * 24 * 3600 }
 }));
+// FIX: ads ki queries tez karne ke liye indexes (pehle nahi the -> har Open par collection scan hota tha)
+AdSession.collection.createIndex({ userId: 1, status: 1, claimedAt: -1 }).catch(() => {});
+AdSession.collection.createIndex({ userId: 1, status: 1, startedAt: -1 }).catch(() => {});
 const SecurityLog = mongoose.models.SecurityLog || mongoose.model('SecurityLog', new mongoose.Schema({
     at: { type: Number, default: Date.now },
     userId: { type: String, default: '' },
@@ -466,10 +469,17 @@ async function deviceConflict(userId, deviceId, fp, fp2, ip, skipFp) {
 }
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const wrap = fn => (req, res, next) => fn(req, res, next).catch(e => {
-    console.log('Error:', e);
-    res.status(500).json({ ok: false, error: 'Server error' });
-});
+// FIX: asli error ab log me poora (stack ke saath) aata hai, aur slow requests (3s+) bhi log hoti hain.
+const wrap = fn => (req, res, next) => {
+    const t = Date.now();
+    return fn(req, res, next).then(() => {
+        const ms = Date.now() - t;
+        if (ms > 3000) console.log('SLOW', req.method, req.path, ms + 'ms');
+    }).catch(e => {
+        console.log('Error on', req.method, req.path, (e && e.stack) || e);
+        if (!res.headersSent) res.status(500).json({ ok: false, error: 'Server error' });
+    });
+};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const utcDay = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 10);
 // Frontend dateKey ke same format: 'YYYY-M-D' (UTC, bina zero padding)
@@ -582,18 +592,21 @@ async function secUaCheck(u, req) {
     return secRecord(u.id, s.type, s.weight, { reason: s.reason, ip: normIp(req.ip) });
 }
 
-async function tg(method, body) {
+// FIX: timeout / tries ab chhote kiye ja sakte hain (opts), taake Telegram slow ho to app na latke.
+async function tg(method, body, opts = {}) {
+    const timeout = opts.timeout || 10000;
+    const tries = opts.tries || 3;
     return tgLimit(async () => {
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < tries; i++) {
             try {
                 const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(body),
-                    signal: AbortSignal.timeout(10000)
+                    signal: AbortSignal.timeout(timeout)
                 });
                 const j = await r.json();
-                if (j && j.ok === false && j.error_code === 429 && i < 2) {
+                if (j && j.ok === false && j.error_code === 429 && i < tries - 1) {
                     const wait = Math.min(((j.parameters && j.parameters.retry_after) || 1), 10);
                     await sleep(wait * 1000);
                     continue;
@@ -602,7 +615,7 @@ async function tg(method, body) {
             } catch (e) {
                 const c = e.cause ? (e.cause.code || e.cause.message) : '';
                 console.log('Telegram error:', method, e.message, c, 'try', i + 1);
-                if (i < 2) await sleep(500 * (i + 1));
+                if (i < tries - 1) await sleep(500 * (i + 1));
             }
         }
         return { ok: false, description: 'network' };
@@ -629,14 +642,14 @@ async function sendWelcome(chatId, reply_markup) {
 
 // FIX: sirf "member hai" (true) result 60 second cache hota hai. "member nahi" (false) ya error cache nahi hota,
 // taake user channel join karke foran Check dabaye to kaam kare.
-// tg() khud 3 baar retry karta hai, isliye yahan dobara loop nahi.
 const memCache = new Map();
 async function isMember(channel, userId) {
     const k = channel + ':' + userId;
     const c = memCache.get(k);
     if (c && Date.now() - c.t < 60000) return true;
 
-    const r = await tg('getChatMember', { chat_id: channel, user_id: Number(userId) });
+    // FIX: 4 second timeout, 2 tries (pehle 10s x 3 = 30s tak latak sakta tha)
+    const r = await tg('getChatMember', { chat_id: channel, user_id: Number(userId) }, { timeout: 4000, tries: 2 });
     if (!r.ok) { console.log('getChatMember failed for', channel, r.description || ''); return null; }
     const s = r.result.status;
     const v = ['member', 'administrator', 'creator'].includes(s) || (s === 'restricted' && r.result.is_member === true);
@@ -713,12 +726,20 @@ async function auth(req, res, next) {
 
         if (!rl('u:' + id, 150, 60000)) return res.status(429).json({ ok: false, error: 'Too many requests. Please slow down.' });
 
+        // FIX: har request par DB write nahi. Pehle sirf read; username badle ya user naya ho tabhi write.
         let user;
         try {
-            user = await User.findOneAndUpdate({ id }, { $set: { username: displayName(u) } },
-                { upsert: true, new: true, setDefaultsOnInsert: true });
+            const name = displayName(u);
+            user = await User.findOne({ id });
+            if (!user) {
+                user = await User.findOneAndUpdate({ id }, { $set: { username: name } },
+                    { upsert: true, new: true, setDefaultsOnInsert: true });
+            } else if (user.username !== name) {
+                user.username = name;
+                await User.updateOne({ id }, { $set: { username: name } });
+            }
         } catch (e) {
-            if (e && e.code === 11000) user = await User.findOneAndUpdate({ id }, { $set: { username: displayName(u) } }, { new: true });
+            if (e && e.code === 11000) user = await User.findOne({ id });
             else throw e;
         }
         if (!user) return res.status(500).json({ ok: false, error: 'Server error' });
@@ -1179,7 +1200,8 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
     if (!rl('adstart:' + u.id, 8, 60000)) return res.json({ ok: false, error: 'Too many attempts. Please wait a minute.' });
     const ua = await secUaCheck(u, req);
     if (ua === 'BLOCKED' || ua === 'RESTRICTED') return res.status(403).json({ ok: false, ...secReply(ua) });
-    const guard = await telegramGuard(u);
+    // FIX: cached guard (5 min) - har Open par Telegram ko live call nahi jati
+    const guard = await guardCached(u);
     if (guard) return res.json({ ok: false, error: guard });
 
     const now = Date.now();
@@ -1237,7 +1259,8 @@ app.post('/api/ad/claim', auth, wrap(async (req, res) => {
         if (act === 'BLOCKED' || act === 'RESTRICTED') return res.status(403).json({ ok: false, ...secReply(act) });
         return res.json({ ok: false, error: 'Invalid ad session.' });
     }
-    const guard = await telegramGuard(u);
+    // FIX: cached guard
+    const guard = await guardCached(u);
     if (guard) return res.json({ ok: false, error: guard });
 
     const r = await withLock('adcl:' + u.id, async () => {
@@ -2171,9 +2194,10 @@ app.listen(PORT, async () => {
         });
         console.log(r.ok ? '✅ Telegram webhook set' : '❌ Webhook failed', r.description || '');
         // KEEP-ALIVE: Render free server 15 min idle par so jata hai.
+        // FIX: har 4 minute (pehle 10) - sone ka mauqa kam. Behtar: bahar se UptimeRobot bhi lagao.
         setInterval(() => {
             fetch(PUBLIC_URL + '/health', { signal: AbortSignal.timeout(10000) }).catch(() => {});
-        }, 10 * 60 * 1000).unref();
+        }, 4 * 60 * 1000).unref();
     } else {
         console.log('⚠️ PUBLIC_URL (https) not set - webhook not configured.');
     }
