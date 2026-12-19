@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<link rel="preconnect" href="https://zex-2rsj.onrender.com">
-<script>fetch('https://zex-2rsj.onrender.com/',{mode:'no-cors'}).catch(function(){})</script>
+<link rel="preconnect" href="https://zex-2ubv.onrender.com">
+<script>fetch('https://zex-2ubv.onrender.com/',{mode:'no-cors'}).catch(function(){})</script>
 <script async src='//libtl.com/sdk.js' data-zone='12422604' data-sdk='show_12422604'></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>$CAT COIN - Earn Crypto</title>
@@ -516,6 +516,7 @@ background:linear-gradient(180deg,var(--a),var(--b));box-shadow:inset 0 2px 0 rg
 /* ================= ADS (Monetag zone 12422604) ================= */
 const ADS_ENABLED=true;
 // Auto ad: tab click ya claim ke 5-6 second baad 1 ad. Us ke baad 6 second tak koi auto ad nahi.
+// FIX: Watch Ads tab par auto ad band (manual Open ke saath takrata tha).
 const AUTO_MIN=5000,AUTO_MAX=6000,AUTO_GAP=6000;
 let autoT=null,lastAdAt=0,adShowing=false;
 function autoAd(){
@@ -524,7 +525,7 @@ function autoAd(){
   autoT=setTimeout(async()=>{
     autoT=null;
     const typing=/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'');
-    if(typeof show_12422604!=='function'||document.hidden||BLOCKED||!S||!S.isVerified||adShowing||adBusy||busy||typing||$('modal').classList.contains('show'))return;
+    if(typeof show_12422604!=='function'||document.hidden||BLOCKED||!S||!S.isVerified||adShowing||adBusy||busy||typing||$('modal').classList.contains('show')||$('tab-ads').classList.contains('on'))return;
     adShowing=true;
     try{await show_12422604()}catch(e){}
     adShowing=false;lastAdAt=Date.now();
@@ -552,7 +553,7 @@ const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){try{tg.ready();tg.expand();}catch(e){}}
 
 // ================= CONFIG =================
-const API_BASE='https://zex-2rsj.onrender.com';
+const API_BASE='https://zex-2ubv.onrender.com';
 const BOT_USERNAME='CatCoinAirdropTG_Bot';
 const SECURITY_ENABLED=true;
 const ALLOW_PREVIEW=false;
@@ -668,6 +669,7 @@ async function mockApi(path,body){
       if(!MOCK.proof||MOCK.proof.task!==body.taskId)return bad('Submit the task first');
       mockCredit(BD.task,'task');MOCK.tasks[body.taskId]=true;MOCK.proof=null;return ok();
     case '/api/ad/start':MOCK.adTok=nonce();MOCK.adAt=Date.now();return ok({token:MOCK.adTok});
+    case '/api/ad/cancel':MOCK.adTok=null;return ok();
     case '/api/ad/claim':{
       if(!MOCK.adTok||body.token!==MOCK.adTok)return bad('Invalid or expired ad session');
       if(Date.now()-MOCK.adAt<AD_MIN_WATCH-1000)return bad('Too early: watch the full ad');
@@ -1021,9 +1023,9 @@ async function handleYT(id,link){
 
 // ================= WATCH ADS (unlimited, no daily cap) =================
 // FLOW: Open -> ad dekho (kam az kam 15 second) -> Claim -> phir agla ad.
-//  * 15s se pehle wapas aaye => claim nahi, "Open again" dikhta hai.
+//  * 15s se pehle wapas aaye => claim nahi, "Open again" dikhta hai (server session bhi khatam kar diya jata hai).
 //  * Server error / network issue par app khud dobara try karta hai (token bacha rehta hai).
-let adBusy=false,adBusyLabel='',adTok=null,adTokAt=0,adIdx=-1,adCount=0,adFails=0,adEarlyIdx=-1;
+let adBusy=false,adBusyLabel='',adTok=null,adTokAt=0,adIdx=-1,adCount=0,adFails=0,adEarlyIdx=-1,adIgnore='';
 const AD_TOKEN_LOCAL_TTL=9*60*1000,AD_BATCH=4,AD_CLAIM_TRIES=4,AD_CLAIM_GAP=2000;
 const adRewardBD=()=>(S&&S.ads&&Number(S.ads.reward))||BD.ad;
 const adWatched=()=>(S&&S.ads&&Number(S.ads.watched))||0;
@@ -1042,10 +1044,14 @@ function adFill(){
   renderAdBtn();
 }
 window.addEventListener('scroll',adFill,{passive:true});
+function restoreOpenAd(){
+  // Server pe 15s+ purana khula ad ho (app band/reload hua) to Claim wapas dikha do
+  const o=S&&S.openAd;
+  if(!adBusy&&!adTok&&o&&o.token&&o.ready&&o.token!==adIgnore){adTok=o.token;adTokAt=Date.now();adIdx=0;adEarlyIdx=-1}
+}
 function renderAdBtn(){
   if(adCount===0)addAdCards(AD_BATCH+2);
-  // Server pe 15s+ purana khula ad ho (app band/reload hua) to Claim wapas dikha do
-  if(!adBusy&&!adTok&&S&&S.openAd&&S.openAd.token&&S.openAd.ready){adTok=S.openAd.token;adTokAt=Date.now();adIdx=0;adEarlyIdx=-1}
+  restoreOpenAd();
   const w=adWatched(),rz=bdToZex(adRewardBD());
   $('ad-total').innerText=num(w,0);
   $('ad-today').innerText=(S&&S.ads&&S.ads.today!=null)?num(S.ads.today,0):'—';
@@ -1066,6 +1072,8 @@ function renderAdBtn(){
   }
 }
 setInterval(()=>{if($('tab-ads').classList.contains('on')&&!document.hidden)renderAdBtn()},1000);
+// Ad jaldi band hua / fail hua: server session bina penalty ke khatam (taake "Open again" hamesha chale)
+function cancelAdSession(tok){adIgnore=tok;api('/api/ad/cancel',{token:tok}).catch(()=>{})}
 async function watchAd(i){
   i=Number(i)||0;
   if(!S||!S.isVerified){showVerify();return}
@@ -1090,17 +1098,17 @@ async function watchAd(i){
         if(/not confirmed/i.test(msg)){
           // 2 baar lagataar confirm na ho to ad dobara kholne do (token chhod do)
           adFails++;
-          if(adFails>=2){adTok=null;adFails=0;adEarlyIdx=i;showToast('Ad was not confirmed. Please open the ad again.')}
+          if(adFails>=2){cancelAdSession(adTok);adTok=null;adFails=0;adEarlyIdx=i;showToast('Ad was not confirmed. Please open the ad again.')}
           else showToast('Ad not confirmed yet. Wait a few seconds and tap Claim again.');
         }else if(/server error|server is|network error|busy|waking|starting|HTTP \d+/i.test(msg)){
           // Token bacha rehta hai: user Claim dobara dabaye
           showToast('Server is busy. Your ad is saved. Tap Claim again in a few seconds.');
         }else if(/full ad|too early|closed too early/i.test(msg)){
-          adTok=null;adEarlyIdx=i;
+          adIgnore=adTok;adTok=null;adEarlyIdx=i;
           showToast('Ad closed too early. No reward. Open the ad again and watch the full 15 seconds.');
         }else{
           showToast(msg);
-          if(/expired|invalid/i.test(msg)){adTok=null;adEarlyIdx=i}
+          if(/expired|invalid|already claimed/i.test(msg)){adIgnore=adTok;adTok=null;adEarlyIdx=i}
         }
         return;
       }
@@ -1117,20 +1125,26 @@ async function watchAd(i){
     if(!st.ok){
       const em=st.error||'Error';
       showToast(/server error|server is|network error|HTTP \d+/i.test(em)?'Server is busy. Please try again in a few seconds.':em);
+      // Server kehta hai "pehle Claim karo": khula hua ad wapas laa kar Claim dikha do
+      if(/Claim on your current ad/i.test(em)){
+        const m=await api('/api/me');
+        if(m.ok){adIgnore='';S=m.data;restoreOpenAd()}
+      }
       return;
     }
     const tStart=Date.now();   // server ne yahin se 15 second ginna shuru kiya
     let watched=false;
     if(PREVIEW||!ADS_ENABLED){adBusyLabel='Watching...';renderAdBtn();showToast('Ad playing (15s)...');await sleep(AD_MIN_WATCH);watched=true}
     else{clearTimeout(autoT);autoT=null;adShowing=true;
-      // FIX: preload me bhi ymid dena zaroori hai, warna Monetag postback me ymid khali aata hai
-      try{await withTimeout(show_12422604({type:'preload',ymid:st.token}),8000)}catch(e){}
-      try{await show_12422604({ymid:st.token});watched=true}catch(e){watched=false}
+      // preload me bhi ymid dena zaroori hai (Monetag postback). Zyada intezar nahi: 2.5 second se zyada nahi.
+      try{await withTimeout(show_12422604({type:'preload',ymid:st.token}),2500)}catch(e){}
+      // Agar ad kabhi band hi na ho (atak jaye) to 2 minute baad khud aage barho
+      try{await withTimeout(show_12422604({ymid:st.token}),120000,'timeout');watched=true}catch(e){watched=false}
       adShowing=false;lastAdAt=Date.now()}
-    if(!watched){adEarlyIdx=i;showToast('Ad was not completed. Open the ad again.');return}
+    if(!watched){cancelAdSession(st.token);adEarlyIdx=i;showToast('Ad was not completed. Open the ad again.');return}
     // 15 second se pehle wapas aaya: claim nahi, dobara Open karna hoga
     if(Date.now()-tStart<AD_MIN_WATCH){
-      adEarlyIdx=i;
+      cancelAdSession(st.token);adEarlyIdx=i;
       showToast('You came back before 15 seconds. Open the ad again and watch it fully.');
       return;
     }
